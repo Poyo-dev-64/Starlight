@@ -260,6 +260,12 @@
         "text": "Demo Mode (when paused)",
         "type": "bool",
         "value": false
+      },
+      "romanizelyrics": {
+        "order": 27,
+        "text": "Romanize Non-Latin Lyrics",
+        "type": "bool",
+        "value": true
       }
     },
     "supportsaudioprocessing": true

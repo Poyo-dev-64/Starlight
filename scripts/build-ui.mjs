@@ -11,6 +11,7 @@ const moduleFiles = [
   'constellations.js',
   'celestial.js',
   'visualizer.js',
+  'romanize.js',
   'we-lyrics.js',
   'app.js',
 ];

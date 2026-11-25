@@ -1,5 +1,6 @@
 import { CONSTELLATIONS } from './constellations.js';
 import { COLOR_THEMES, StarVisualizer } from './visualizer.js';
+import { romanizeLyricsPayload } from './romanize.js';
 import {
   DEFAULT_LYRIC_HIERARCHY,
   fetchLyricsInBrowser,
@@ -95,6 +96,7 @@ const DEFAULT_SETTINGS = {
   showLabels: true,
   showFactCard: true,
   showBottomLine: false,
+  romanizeLyrics: true,
   showDeepSky: true,
   showSatellites: true,
   showEquator: true,
@@ -193,6 +195,7 @@ const optAlwaysOnTop = document.getElementById('opt-always-on-top');
 const optShowNames = document.getElementById('opt-show-names');
 const optFactCard = document.getElementById('opt-fact-card');
 const optBottomLine = document.getElementById('opt-bottom-line');
+const optRomanize = document.getElementById('opt-romanize');
 const optDeepSky = document.getElementById('opt-deep-sky');
 const optSatellites = document.getElementById('opt-satellites');
 const optEquator = document.getElementById('opt-equator');
@@ -331,6 +334,15 @@ const state = {
     sampledAtMs: 0,
   },
   lyrics: {
+    trackKey: '',
+    found: false,
+    synced: false,
+    wordSynced: false,
+    lines: [],
+    plainText: null,
+    source: 'none',
+  },
+  rawLyrics: {
     trackKey: '',
     found: false,
     synced: false,
@@ -719,6 +731,7 @@ function applySettingsToApp(persist = true) {
   optShowNames.checked = Boolean(s.showLabels);
   optFactCard.checked = Boolean(s.showFactCard);
   optBottomLine.checked = Boolean(s.showBottomLine);
+  if (optRomanize) optRomanize.checked = Boolean(s.romanizeLyrics);
   optDeepSky.checked = Boolean(s.showDeepSky);
   optSatellites.checked = Boolean(s.showSatellites);
   if (optEquator) optEquator.checked = Boolean(s.showEquator);
@@ -954,7 +967,9 @@ function applyMediaUpdate(media) {
   if (isNewTrack) {
     state.browserLookupGen += 1;
     state.currentTrackKey = trackKey;
-    state.lyrics = { trackKey, found: false, synced: false, wordSynced: false, lines: [], plainText: null, source: 'none' };
+    const empty = { trackKey, found: false, synced: false, wordSynced: false, lines: [], plainText: null, source: 'none' };
+    state.rawLyrics = empty;
+    state.lyrics = empty;
     state.lyricsLoading = Boolean(trackKey);
     state.lyricHintIdx = 0;
     state.lastLineIndex = -1;
@@ -996,7 +1011,7 @@ function applyMediaUpdate(media) {
 function applyLyricsLoading(info) {
   if (info?.trackKey && info.trackKey !== state.currentTrackKey) return;
   state.lyricsLoading = true;
-  state.lyrics = {
+  const empty = {
     trackKey: state.currentTrackKey,
     found: false,
     synced: false,
@@ -1005,10 +1020,27 @@ function applyLyricsLoading(info) {
     plainText: null,
     source: 'none',
   };
+  state.rawLyrics = empty;
+  state.lyrics = empty;
   state.lyricHintIdx = 0;
   state.lastLineIndex = -1;
   visualizer.lastActiveWordKey = '';
   hideBottomLyricLine(true);
+  updateHudText();
+}
+
+function refreshDisplayedLyrics() {
+  const raw = state.rawLyrics || { found: false, synced: false, wordSynced: false, lines: [], source: 'none' };
+  state.lyrics = state.settings.romanizeLyrics ? romanizeLyricsPayload(raw) : raw;
+  state.lyricHintIdx = 0;
+  state.lastLineIndex = -1;
+  state.lastBottomKey = '';
+  visualizer.lastActiveWordKey = '';
+  for (const b of visualizer.wordBubbles.values()) {
+    b.isCurrent = false;
+    b.fastFade = true;
+  }
+  resetConstellationWordBudget();
   updateHudText();
 }
 
@@ -1019,12 +1051,8 @@ function applyLyricsUpdate(payload, keepLoadingIfEmpty = false) {
   if (!keepLoadingIfEmpty || payload?.found) {
     state.lyricsLoading = false;
   }
-  state.lyrics = payload || { found: false, synced: false, wordSynced: false, lines: [], source: 'none' };
-  state.lyricHintIdx = 0;
-  state.lastLineIndex = -1;
-  state.lastBottomKey = '';
-  resetConstellationWordBudget();
-  updateHudText();
+  state.rawLyrics = payload || { found: false, synced: false, wordSynced: false, lines: [], source: 'none' };
+  refreshDisplayedLyrics();
 }
 
 function formatProviderBadge(lyrics) {
@@ -1951,6 +1979,15 @@ function wireControls() {
     showToast(state.settings.showBottomLine ? 'Bottom lyric line shown' : 'Bottom lyric line hidden');
   });
 
+  if (optRomanize) {
+    optRomanize.addEventListener('change', () => {
+      state.settings.romanizeLyrics = optRomanize.checked;
+      applySettingsToApp(true);
+      refreshDisplayedLyrics();
+      showToast(state.settings.romanizeLyrics ? 'Lyric romanization enabled' : 'Lyric romanization disabled');
+    });
+  }
+
   optDeepSky.addEventListener('change', () => {
     state.settings.showDeepSky = optDeepSky.checked;
     applySettingsToApp(true);
@@ -2395,6 +2432,10 @@ function registerWallpaperEngineHooks() {
       }
       if (props.showbottomline && props.showbottomline.value !== undefined) {
         state.settings.showBottomLine = Boolean(props.showbottomline.value);
+      }
+      if (props.romanizelyrics && props.romanizelyrics.value !== undefined) {
+        state.settings.romanizeLyrics = Boolean(props.romanizelyrics.value);
+        refreshDisplayedLyrics();
       }
       if (props.showplayercontrols && props.showplayercontrols.value !== undefined) {
         state.settings.showPlayerControls = Boolean(props.showplayercontrols.value);
