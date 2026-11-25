@@ -5521,6 +5521,37 @@ const __MATH_DEBUG__ = { rotateVecByQuat, quatSlerp, quatToMat3 };
 const NON_LATIN_RE = /[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u206F]/;
 const KANA_RE = /[\u3040-\u30FF]/;
 const CJK_RE = /[\u4E00-\u9FFF]/;
+const HIRA_PARTICLES_STRICT = new Set(['を', 'の']);
+const HIRA_PARTICLES_LONG = new Set(['は', 'が', 'に', 'で', 'へ', 'も']);
+const DIGRAPH_STARTS = new Set(['sh', 'ch', 'th', 'kh', 'gh', 'ph', 'bh', 'dh', 'zh', 'ng', 'ny', 'ky', 'gy', 'ry', 'my', 'hy', 'by', 'py', 'ts']);
+function splitLongRomanizedToken(token) {
+if (!token || token.length <= 14) return [token];
+const out = [];
+let start = 0;
+const len = token.length;
+while (len - start > 14) {
+let splitAt = -1;
+const targetMin = start + 5;
+const targetMax = Math.min(len - 4, start + 10);
+for (let j = targetMax; j >= targetMin; j--) {
+const prev = token[j - 1].toLowerCase();
+const cur = token[j].toLowerCase();
+if ('aeiou'.includes(prev) && !'aeiou'.includes(cur)) {
+const twoBack = token.slice(j - 2, j).toLowerCase();
+if (DIGRAPH_STARTS.has(twoBack)) continue;
+splitAt = j;
+break;
+}
+}
+if (splitAt === -1) {
+splitAt = Math.min(len - 4, start + 8);
+}
+out.push(token.slice(start, splitAt));
+start = splitAt;
+}
+if (start < len) out.push(token.slice(start));
+return out.filter(Boolean);
+}
 const INDIC_SCRIPTS = {
 devanagari: {
 start: 0x0900,
@@ -5922,6 +5953,14 @@ return String.fromCharCode(code - 0x60);
 }
 return ch;
 }
+function isHiraganaChar(ch) {
+const c = ch.charCodeAt(0);
+return c >= 0x3041 && c <= 0x309f;
+}
+function isKatakanaChar(ch) {
+const c = ch.charCodeAt(0);
+return (c >= 0x30a1 && c <= 0x30ff) || ch === 'ー';
+}
 function isKanaChar(ch) {
 const c = ch.charCodeAt(0);
 return (c >= 0x3041 && c <= 0x309f) || (c >= 0x30a1 && c <= 0x30ff);
@@ -6078,6 +6117,8 @@ let out = '';
 let i = 0;
 const len = text.length;
 let lastTokenType = 'sep'; // 'sep' | 'cjk' | 'kana' | 'word'
+let lastKanaKind = ''; // 'hira' | 'kata'
+let hiraRunLen = 0;
 let lastVowel = '';
 const pushSpaceIfNeeded = (nextType) => {
 if (!out) return;
@@ -6087,8 +6128,10 @@ return;
 }
 if (lastTokenType === 'cjk' || (lastTokenType === 'kana' && nextType === 'cjk')) {
 out += ' ';
+hiraRunLen = 0;
 } else if (lastTokenType === 'word' && nextType === 'cjk') {
 out += ' ';
+hiraRunLen = 0;
 }
 };
 while (i < len) {
@@ -6098,10 +6141,14 @@ if (code <= 0x007f) {
 if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
 out += ch;
 lastTokenType = 'sep';
+lastKanaKind = '';
+hiraRunLen = 0;
 lastVowel = '';
 } else if (/[.,!?;:'")\]}]/.test(ch)) {
 out += ch;
 lastTokenType = 'sep';
+lastKanaKind = '';
+hiraRunLen = 0;
 lastVowel = '';
 } else {
 if (lastTokenType === 'cjk' && /[A-Za-z0-9]/.test(ch)) {
@@ -6109,18 +6156,25 @@ out += ' ';
 }
 out += ch;
 lastTokenType = /[A-Za-z0-9]/.test(ch) ? 'word' : 'sep';
+lastKanaKind = '';
+hiraRunLen = 0;
 lastVowel = '';
 }
 i += 1;
 continue;
 }
-if (ch === '、' || ch === '，') { out += ', '; lastTokenType = 'sep'; i += 1; continue; }
-if (ch === '。') { out += '. '; lastTokenType = 'sep'; i += 1; continue; }
-if (ch === '！') { out += '! '; lastTokenType = 'sep'; i += 1; continue; }
-if (ch === '？') { out += '? '; lastTokenType = 'sep'; i += 1; continue; }
-if (ch === '　') { out += ' '; lastTokenType = 'sep'; i += 1; continue; }
-if (ch === '・' || ch === '·') { out += ' '; lastTokenType = 'sep'; i += 1; continue; }
+if (ch === '、' || ch === '，') { out += ', '; lastTokenType = 'sep'; lastKanaKind = ''; hiraRunLen = 0; i += 1; continue; }
+if (ch === '。') { out += '. '; lastTokenType = 'sep'; lastKanaKind = ''; hiraRunLen = 0; i += 1; continue; }
+if (ch === '！') { out += '! '; lastTokenType = 'sep'; lastKanaKind = ''; hiraRunLen = 0; i += 1; continue; }
+if (ch === '？') { out += '? '; lastTokenType = 'sep'; lastKanaKind = ''; hiraRunLen = 0; i += 1; continue; }
+if (ch === '　') { out += ' '; lastTokenType = 'sep'; lastKanaKind = ''; hiraRunLen = 0; i += 1; continue; }
+if (ch === '・' || ch === '·') { out += ' '; lastTokenType = 'sep'; lastKanaKind = ''; hiraRunLen = 0; i += 1; continue; }
 if (isKanaChar(ch) || ch === 'ー' || ch === 'っ' || ch === 'ッ' || ch === 'ん' || ch === 'ン') {
+const curKanaKind = isKatakanaChar(ch) ? 'kata' : 'hira';
+if (lastTokenType === 'kana' && lastKanaKind && lastKanaKind !== curKanaKind && ch !== 'ー') {
+out += ' ';
+hiraRunLen = 0;
+}
 const h = toHiragana(ch);
 if (h === 'っ') {
 const nextK = kanaRomajiAt(text, i + 1);
@@ -6130,6 +6184,8 @@ const gem = nextK.roma.startsWith('ch') ? 't' : 'aeiou'.includes(c0) ? '' : c0;
 out += gem + nextK.roma;
 lastVowel = nextK.roma[nextK.roma.length - 1];
 lastTokenType = 'kana';
+lastKanaKind = curKanaKind;
+hiraRunLen = curKanaKind === 'hira' ? hiraRunLen + 1 + nextK.len : 0;
 i += 1 + nextK.len;
 continue;
 }
@@ -6142,6 +6198,8 @@ const needApos = nextK.roma && 'aeiouy'.includes(nextK.roma[0]);
 out += needApos ? "n'" : 'n';
 lastVowel = '';
 lastTokenType = 'kana';
+lastKanaKind = curKanaKind;
+hiraRunLen = curKanaKind === 'hira' ? hiraRunLen + 1 : 0;
 i += 1;
 continue;
 }
@@ -6154,10 +6212,33 @@ continue;
 }
 const k = kanaRomajiAt(text, i);
 if (k.len > 0) {
-if (lastTokenType === 'cjk') out += ' ';
+if (lastTokenType === 'cjk') {
+out += ' ';
+hiraRunLen = 0;
+}
+const canSplitParticle =
+curKanaKind === 'hira' &&
+k.len === 1 &&
+i + 2 < len &&
+isHiraganaChar(text[i + 1]) &&
+isHiraganaChar(text[i + 2]) &&
+((HIRA_PARTICLES_STRICT.has(ch) && hiraRunLen >= 2) ||
+(HIRA_PARTICLES_LONG.has(ch) && hiraRunLen >= 4));
+if (canSplitParticle) {
+if (out && out[out.length - 1] !== ' ') out += ' ';
+out += k.roma + ' ';
+lastTokenType = 'sep';
+lastKanaKind = '';
+hiraRunLen = 0;
+lastVowel = '';
+i += 1;
+continue;
+}
 out += k.roma;
 lastVowel = k.roma[k.roma.length - 1];
 lastTokenType = 'kana';
+lastKanaKind = curKanaKind;
+hiraRunLen = curKanaKind === 'hira' ? hiraRunLen + k.len : 0;
 i += k.len;
 continue;
 }
@@ -6308,17 +6389,61 @@ if (hasKana && hasNonLatin) break;
 }
 if (!hasNonLatin) return payload;
 const langHint = hasKana ? 'ja' : (CJK_RE.test(lines.map((l) => l.text).join('')) ? 'zh' : 'auto');
+const expandTokens = (str) => {
+const rawParts = String(str || '').trim().split(/\s+/).filter(Boolean);
+const expanded = [];
+for (let i = 0; i < rawParts.length; i++) {
+const sub = splitLongRomanizedToken(rawParts[i]);
+for (let j = 0; j < sub.length; j++) expanded.push(sub[j]);
+}
+return expanded;
+};
+const distributeTimedParts = (parts, startRatio, totalDur) => {
+const out = [];
+if (parts.length === 0) return out;
+if (parts.length === 1) {
+out.push({ text: parts[0], offsetRatio: startRatio, durationRatio: totalDur });
+return out;
+}
+const weights = new Array(parts.length);
+let totalW = 0;
+for (let i = 0; i < parts.length; i++) {
+const w = 1.2 + Math.max(1, parts[i].replace(/[^a-z0-9]/gi, '').length) * 0.65;
+weights[i] = w;
+totalW += w;
+}
+totalW = totalW || 1;
+let cursor = startRatio;
+for (let i = 0; i < parts.length; i++) {
+const dur = totalDur * (weights[i] / totalW);
+out.push({ text: parts[i], offsetRatio: cursor, durationRatio: dur });
+cursor += dur;
+}
+return out;
+};
 const outLines = lines.map((line) => {
 const romLineText = romanizeText(line.text || '', langHint);
 const words = Array.isArray(line.words) ? line.words : [];
-const romWords = words.map((w) => {
-const rom = romanizeText(w.text || '', langHint) || w.text;
-return {
-text: rom,
+let romWords = [];
+if (words.length > 0) {
+for (let i = 0; i < words.length; i++) {
+const w = words[i];
+const rom = romanizeText(w.text || '', langHint) || w.text || '';
+const parts = expandTokens(rom);
+if (parts.length <= 1) {
+romWords.push({
+text: parts[0] || rom || w.text,
 offsetRatio: w.offsetRatio,
 durationRatio: w.durationRatio,
-};
 });
+} else {
+const split = distributeTimedParts(parts, w.offsetRatio, w.durationRatio);
+for (let j = 0; j < split.length; j++) romWords.push(split[j]);
+}
+}
+} else if (romLineText) {
+romWords = distributeTimedParts(expandTokens(romLineText), 0, 0.92);
+}
 return {
 timeSec: line.timeSec,
 endSec: line.endSec,
