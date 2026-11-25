@@ -161,6 +161,10 @@ const btnMin = document.getElementById('btn-min');
 const btnMax = document.getElementById('btn-max');
 const btnClose = document.getElementById('btn-close');
 const settingsDrawer = document.getElementById('settings-drawer');
+const drawerBody = document.getElementById('drawer-body');
+const drawerTabs = settingsDrawer ? Array.from(settingsDrawer.querySelectorAll('.drawer-tab')) : [];
+const tabPanels = settingsDrawer ? Array.from(settingsDrawer.querySelectorAll('.tab-panel')) : [];
+const rangeInputs = Array.from(document.querySelectorAll('input[type="range"]'));
 
 const factCard = document.getElementById('fact-card');
 const factTitle = document.getElementById('fact-title');
@@ -652,6 +656,35 @@ function clearCustomFont(resetPreset = true) {
   applySettingsToApp(true);
 }
 
+function syncSliderProgress(el) {
+  if (!el) return;
+  el.style.setProperty('--attr-min', el.min || '0');
+  el.style.setProperty('--attr-max', el.max || '100');
+  el.style.setProperty('--control-value', el.value || '0');
+}
+
+function syncAllSliders() {
+  for (let i = 0; i < rangeInputs.length; i++) {
+    syncSliderProgress(rangeInputs[i]);
+  }
+}
+
+function setSettingsTab(tabId, focusTab = false) {
+  for (let i = 0; i < drawerTabs.length; i++) {
+    const tab = drawerTabs[i];
+    const active = tab.dataset.tab === tabId;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    tab.tabIndex = active ? 0 : -1;
+    if (active && focusTab) tab.focus();
+  }
+  for (let i = 0; i < tabPanels.length; i++) {
+    const panel = tabPanels[i];
+    panel.classList.toggle('is-active', panel.dataset.panel === tabId);
+  }
+  if (drawerBody) drawerBody.scrollTop = 0;
+}
+
 function formatOffsetLabel(sec) {
   const clean = Math.abs(sec) < 0.04 ? 0 : sec;
   return `${clean >= 0 ? '+' : ''}${clean.toFixed(1)}s`;
@@ -661,7 +694,10 @@ function setSyncOffset(nextSec, announce = false, persist = true) {
   const clamped = Math.max(-5.0, Math.min(5.0, Math.round((Number(nextSec) || 0) * 10) / 10));
   state.syncOffsetSec = clamped;
   state.settings.syncOffsetSec = clamped;
-  if (optSyncOffset) optSyncOffset.value = String(clamped);
+  if (optSyncOffset) {
+    optSyncOffset.value = String(clamped);
+    syncSliderProgress(optSyncOffset);
+  }
   valOffset.textContent = formatOffsetLabel(clamped);
   if (persist) saveSettings(state.settings);
   if (announce) showToast(`Lyric offset: ${valOffset.textContent}`);
@@ -750,6 +786,7 @@ function applySettingsToApp(persist = true) {
   valFontFile.textContent = state.customFontLoadedName || 'None';
   if (optSyncOffset) optSyncOffset.value = String(state.syncOffsetSec);
   valOffset.textContent = formatOffsetLabel(state.syncOffsetSec);
+  syncAllSliders();
 
   if (s.freeExplore) {
     const nearest = state.lastExploreNearestIdx >= 0 ? state.lastExploreNearestIdx : state.currentConstellationIndex;
@@ -1115,10 +1152,12 @@ function updatePlayerProgress(posSec, durSec, nowMs = 0) {
     if (state.lastSeekMax !== safeDur) {
       state.lastSeekMax = safeDur;
       elPlayerSeek.max = String(safeDur);
+      syncSliderProgress(elPlayerSeek);
     }
     if (!nowMs || nowMs - state.lastSeekUpdateMs >= 65) {
       state.lastSeekUpdateMs = nowMs;
       elPlayerSeek.value = String(Math.round(safePos * 10) * 0.1);
+      syncSliderProgress(elPlayerSeek);
     }
   } else if (state.lastSeekMax !== 0) {
     state.lastSeekMax = 0;
@@ -1126,6 +1165,7 @@ function updatePlayerProgress(posSec, durSec, nowMs = 0) {
     elPlayerSeek.max = '100';
     elPlayerSeek.value = '0';
     elPlayerSeek.disabled = true;
+    syncSliderProgress(elPlayerSeek);
   }
 }
 
@@ -1836,10 +1876,30 @@ function wireControls() {
 
   elPlayerSeek.addEventListener('input', () => {
     state.playerSeeking = true;
+    syncSliderProgress(elPlayerSeek);
     const secInt = (parseFloat(elPlayerSeek.value) || 0) | 0;
     state.lastCurSecInt = secInt;
     elPlayerTimeCur.textContent = formatTimeFromInt(secInt);
   });
+
+  for (let i = 0; i < rangeInputs.length; i++) {
+    const rng = rangeInputs[i];
+    rng.addEventListener('input', () => syncSliderProgress(rng));
+  }
+
+  for (let i = 0; i < drawerTabs.length; i++) {
+    const tab = drawerTabs[i];
+    tab.addEventListener('click', () => {
+      if (tab.dataset.tab) setSettingsTab(tab.dataset.tab);
+    });
+    tab.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const nextIdx = (i + (e.key === 'ArrowRight' ? 1 : -1) + drawerTabs.length) % drawerTabs.length;
+      const nextId = drawerTabs[nextIdx]?.dataset?.tab;
+      if (nextId) setSettingsTab(nextId, true);
+    });
+  }
 
   elPlayerSeek.addEventListener('change', () => {
     const target = parseFloat(elPlayerSeek.value) || 0;

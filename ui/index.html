@@ -20,289 +20,324 @@
     </div>
 
     <div class="window-controls">
-      <button id="btn-constellation" class="ctrl-btn" title="Next Constellation (N)" aria-label="Next Constellation">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.6 4.2 4.4.4-3.4 2.9 1 4.4L8 11.1l-3.6 2.3 1-4.4-3.4-2.9 4.4-.4z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-      </button>
-      <button id="btn-explore" class="ctrl-btn" title="Free Explore / Drag Mode (E)" aria-label="Toggle Free Explore Drag Mode">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.6 10.4l1.5-3.3 3.3-1.5-1.5 3.3z" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="btn-demo" class="ctrl-btn" title="Toggle Demo (D)" aria-label="Toggle Demo">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.2v9.6l8-4.8z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="btn-fact" class="ctrl-btn" title="Constellation Fact Box (F)" aria-label="Toggle Constellation Fact Box">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4M8 4.8v.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-      </button>
-      <button id="btn-settings" class="ctrl-btn" title="Customize & QoL (S)" aria-label="Open Customization Settings">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-      </button>
-      <button id="btn-fullscreen" class="ctrl-btn" title="Fullscreen (F11)" aria-label="Toggle Fullscreen">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-      </button>
-      <button id="btn-min" class="ctrl-btn" title="Minimize" aria-label="Minimize Window">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5h9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-      </button>
-      <button id="btn-max" class="ctrl-btn" title="Maximize" aria-label="Maximize Window">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-      </button>
-      <button id="btn-close" class="ctrl-btn ctrl-close" title="Close" aria-label="Close Window">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-      </button>
+      <div class="ctrl-group ctrl-actions" role="group" aria-label="Visualizer Controls">
+        <button id="btn-constellation" class="ctrl-btn" title="Next Constellation (N)" aria-label="Next Constellation">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.6 4.2 4.4.4-3.4 2.9 1 4.4L8 11.1l-3.6 2.3 1-4.4-3.4-2.9 4.4-.4z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button id="btn-explore" class="ctrl-btn" title="Free Explore / Drag Mode (E)" aria-label="Toggle Free Explore Drag Mode">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.6 10.4l1.5-3.3 3.3-1.5-1.5 3.3z" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="btn-demo" class="ctrl-btn" title="Toggle Demo (D)" aria-label="Toggle Demo">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.2v9.6l8-4.8z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="btn-fact" class="ctrl-btn" title="Constellation Fact Box (F)" aria-label="Toggle Constellation Fact Box">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 7.2v4M8 4.8v.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-settings" class="ctrl-btn" title="Customize & QoL (S)" aria-label="Open Customization Settings">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 1.8v1.5M8 12.7v1.5M1.8 8h1.5M12.7 8h1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="ctrl-group ctrl-window" role="group" aria-label="Window Controls">
+        <button id="btn-fullscreen" class="ctrl-btn" title="Fullscreen (F11)" aria-label="Toggle Fullscreen">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-min" class="ctrl-btn" title="Minimize" aria-label="Minimize Window">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5h9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+        <button id="btn-max" class="ctrl-btn" title="Maximize" aria-label="Maximize Window">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button id="btn-close" class="ctrl-btn ctrl-close" title="Close" aria-label="Close Window">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
   <aside id="settings-drawer" class="settings-drawer" aria-label="Customization and QoL Settings" aria-hidden="true">
     <div class="drawer-header">
-      <div class="drawer-title">Starlight Settings</div>
-      <button id="btn-close-settings" class="ctrl-btn" title="Close Settings (S / Esc)" aria-label="Close Settings">
+      <div class="drawer-title">
+        <span class="drawer-title-dot" aria-hidden="true"></span>
+        <span>Starlight Settings</span>
+      </div>
+      <button id="btn-close-settings" class="ctrl-btn ctrl-btn-sm" title="Close Settings (S / Esc)" aria-label="Close Settings">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
       </button>
     </div>
 
-    <div class="drawer-body">
-      <section class="setting-group">
-        <div class="group-title">Visuals &amp; Stars</div>
+    <nav class="drawer-tabs" role="tablist" aria-label="Settings Categories">
+      <button type="button" class="drawer-tab is-active" role="tab" data-tab="sky" aria-selected="true">Sky</button>
+      <button type="button" class="drawer-tab" role="tab" data-tab="lyrics" aria-selected="false">Lyrics</button>
+      <button type="button" class="drawer-tab" role="tab" data-tab="sources" aria-selected="false">Sources</button>
+      <button type="button" class="drawer-tab" role="tab" data-tab="app" aria-selected="false">App</button>
+    </nav>
 
-        <div class="select-row">
-          <label for="opt-color-theme" class="select-label">App Colour Theme</label>
-          <select id="opt-color-theme" class="select-input">
-            <option value="starlight" selected>Starlight (Pure Black &amp; Ice Blue)</option>
-            <option value="nebula">Cosmic Nebula (Deep Violet &amp; Orchid)</option>
-            <option value="aurora">Aurora Borealis (Emerald &amp; Cyan)</option>
-            <option value="amber">Solar Amber (Warm Gold &amp; Champagne)</option>
-            <option value="crimson">Crimson Nova (Rose Giant &amp; Ruby)</option>
-            <option value="ocean">Abyssal Sapphire (Deep Navy &amp; Cyan)</option>
-            <option value="monochrome">Silver Monochrome (Pure Black &amp; White)</option>
-          </select>
-        </div>
+    <div id="drawer-body" class="drawer-body">
+      <div class="tab-panel is-active" data-panel="sky" role="tabpanel">
+        <section class="setting-card">
+          <div class="group-title">Appearance &amp; Glow</div>
 
-        <label class="range-row" for="opt-brightness">
-          <div class="range-head"><span>Star Brightness</span><span id="val-brightness" class="range-val">1.15×</span></div>
-          <input id="opt-brightness" type="range" min="0.4" max="2.0" step="0.05" value="1.15" />
-        </label>
-
-        <label class="range-row" for="opt-effects">
-          <div class="range-head"><span>Star Effects</span><span id="val-effects" class="range-val">1.00×</span></div>
-          <input id="opt-effects" type="range" min="0.0" max="1.8" step="0.05" value="1.0" />
-        </label>
-
-        <label class="range-row" for="opt-lines">
-          <div class="range-head"><span>Constellation Lines</span><span id="val-lines" class="range-val">1.00×</span></div>
-          <input id="opt-lines" type="range" min="0.2" max="2.0" step="0.05" value="1.0" />
-        </label>
-
-        <label class="range-row" for="opt-audio">
-          <div class="range-head"><span>Audio Reactivity</span><span id="val-audio" class="range-val">1.00×</span></div>
-          <input id="opt-audio" type="range" min="0.0" max="2.0" step="0.05" value="1.0" />
-        </label>
-
-        <label class="range-row" for="opt-word-size">
-          <div class="range-head"><span>Word Size</span><span id="val-word-size" class="range-val">20px</span></div>
-          <input id="opt-word-size" type="range" min="14" max="28" step="1" value="20" />
-        </label>
-
-        <label class="range-row" for="opt-lyric-decay">
-          <div class="range-head"><span>Paused Lyric Decay</span><span id="val-lyric-decay" class="range-val">2.5s</span></div>
-          <input id="opt-lyric-decay" type="range" min="0.5" max="8.0" step="0.25" value="2.5" />
-        </label>
-
-        <div class="select-row">
-          <label for="opt-word-effect" class="select-label">Lyric Animation Effect</label>
-          <select id="opt-word-effect" class="select-input">
-            <option value="rise" selected>Fade Up (Classic Rise)</option>
-            <option value="fade">Clean Fade (Pure Opacity)</option>
-            <option value="drift">Drift Out (Radiate Away)</option>
-            <option value="pulse">Starburst Pop (Scale Accent)</option>
-            <option value="glow">Stellar Shimmer (Halo Breath)</option>
-          </select>
-        </div>
-      </section>
-
-      <section class="setting-group">
-        <div class="group-title">Constellation Hemisphere</div>
-
-        <label class="range-row" for="opt-word-limit">
-          <div class="range-head"><span>Words per Constellation</span><span id="val-word-limit" class="range-val">16 words</span></div>
-          <input id="opt-word-limit" type="range" min="6" max="40" step="1" value="16" />
-        </label>
-
-        <label class="range-row" for="opt-rot-speed">
-          <div class="range-head"><span>Rotation Speed</span><span id="val-rot-speed" class="range-val">1.00×</span></div>
-          <input id="opt-rot-speed" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
-        </label>
-
-        <label class="range-row" for="opt-zoom">
-          <div class="range-head"><span>Sky Zoom</span><span id="val-zoom" class="range-val">1.00×</span></div>
-          <input id="opt-zoom" type="range" min="0.45" max="2.4" step="0.05" value="1.0" />
-        </label>
-
-        <div class="select-row">
-          <label for="opt-constellation" class="select-label">Active Constellation</label>
-          <select id="opt-constellation" class="select-input"></select>
-          <div class="btn-row">
-            <button id="btn-prev-const" class="pill-btn" type="button">← Prev (P)</button>
-            <button id="btn-next-const" class="pill-btn" type="button">Next (N) →</button>
+          <div class="select-row">
+            <label for="opt-color-theme" class="select-label">App Colour Theme</label>
+            <select id="opt-color-theme" class="select-input">
+              <option value="starlight" selected>Starlight (Pure Black &amp; Ice Blue)</option>
+              <option value="nebula">Cosmic Nebula (Deep Violet &amp; Orchid)</option>
+              <option value="aurora">Aurora Borealis (Emerald &amp; Cyan)</option>
+              <option value="amber">Solar Amber (Warm Gold &amp; Champagne)</option>
+              <option value="crimson">Crimson Nova (Rose Giant &amp; Ruby)</option>
+              <option value="ocean">Abyssal Sapphire (Deep Navy &amp; Cyan)</option>
+              <option value="monochrome">Silver Monochrome (Pure Black &amp; White)</option>
+            </select>
           </div>
-        </div>
-      </section>
 
-      <section class="setting-group">
-        <div class="group-title">Quality of Life</div>
-
-        <label class="toggle-row" for="opt-always-on-top">
-          <input id="opt-always-on-top" type="checkbox" />
-          <span>Always on Top <kbd>T</kbd></span>
-        </label>
-
-        <label class="toggle-row" for="opt-show-names">
-          <input id="opt-show-names" type="checkbox" checked />
-          <span>Constellation Names <kbd>C</kbd></span>
-        </label>
-
-        <label class="toggle-row" for="opt-fact-card">
-          <input id="opt-fact-card" type="checkbox" checked />
-          <span>Constellation Fact Box <kbd>F</kbd></span>
-        </label>
-
-        <label class="toggle-row" for="opt-bottom-line">
-          <input id="opt-bottom-line" type="checkbox" />
-          <span>Bottom Reference Line <kbd>L</kbd></span>
-        </label>
-
-        <label class="toggle-row" for="opt-romanize">
-          <input id="opt-romanize" type="checkbox" checked />
-          <span>Romanize Non-Latin Lyrics</span>
-        </label>
-
-        <label class="toggle-row" for="opt-deep-sky">
-          <input id="opt-deep-sky" type="checkbox" checked />
-          <span>Deep-Sky &amp; Live Planets</span>
-        </label>
-
-        <label class="toggle-row" for="opt-satellites">
-          <input id="opt-satellites" type="checkbox" checked />
-          <span>Satellites &amp; Voyagers</span>
-        </label>
-
-        <label class="toggle-row" for="opt-equator">
-          <input id="opt-equator" type="checkbox" checked />
-          <span>Celestial Equator</span>
-        </label>
-
-        <label class="toggle-row" for="opt-instrumental">
-          <input id="opt-instrumental" type="checkbox" checked />
-          <span>Instrumental Solo Mode</span>
-        </label>
-
-        <label class="toggle-row" for="opt-hover-inspector">
-          <input id="opt-hover-inspector" type="checkbox" checked />
-          <span>Hover Star Inspector</span>
-        </label>
-
-        <label class="toggle-row" for="opt-proportional-sizes">
-          <input id="opt-proportional-sizes" type="checkbox" />
-          <span>Proportional Celestial Sizes</span>
-        </label>
-
-        <label class="toggle-row" for="opt-free-explore">
-          <input id="opt-free-explore" type="checkbox" />
-          <span>Free Explore / Drag Mode <kbd>E</kbd></span>
-        </label>
-
-        <label class="toggle-row" for="opt-player-controls">
-          <input id="opt-player-controls" type="checkbox" checked />
-          <span>Player Controls <kbd>M</kbd></span>
-        </label>
-
-        <label class="toggle-row" for="opt-demo-mode">
-          <input id="opt-demo-mode" type="checkbox" />
-          <span>Demo Mode <kbd>D</kbd></span>
-        </label>
-
-        <div class="offset-row">
-          <label class="range-row" for="opt-sync-offset">
-            <div class="range-head"><span>Lyric Sync Offset</span><span id="val-offset" class="range-val">+0.0s</span></div>
-            <input id="opt-sync-offset" type="range" min="-5" max="5" step="0.1" value="0" />
+          <label class="range-row" for="opt-brightness">
+            <div class="range-head"><span>Star Brightness</span><span id="val-brightness" class="range-val">1.15×</span></div>
+            <input id="opt-brightness" type="range" min="0.4" max="2.0" step="0.05" value="1.15" />
           </label>
-          <div class="btn-row">
-            <button id="btn-offset-minus" class="pill-btn" type="button">-0.2s</button>
-            <button id="btn-offset-reset" class="pill-btn" type="button">Reset (0)</button>
-            <button id="btn-offset-plus" class="pill-btn" type="button">+0.2s</button>
+
+          <label class="range-row" for="opt-effects">
+            <div class="range-head"><span>Star Effects</span><span id="val-effects" class="range-val">1.00×</span></div>
+            <input id="opt-effects" type="range" min="0.0" max="1.8" step="0.05" value="1.0" />
+          </label>
+
+          <label class="range-row" for="opt-lines">
+            <div class="range-head"><span>Constellation Lines</span><span id="val-lines" class="range-val">1.00×</span></div>
+            <input id="opt-lines" type="range" min="0.2" max="2.0" step="0.05" value="1.0" />
+          </label>
+
+          <label class="range-row" for="opt-audio">
+            <div class="range-head"><span>Audio Reactivity</span><span id="val-audio" class="range-val">1.00×</span></div>
+            <input id="opt-audio" type="range" min="0.0" max="2.0" step="0.05" value="1.0" />
+          </label>
+        </section>
+
+        <section class="setting-card">
+          <div class="group-title">Camera &amp; Constellation</div>
+
+          <label class="range-row" for="opt-zoom">
+            <div class="range-head"><span>Sky Zoom</span><span id="val-zoom" class="range-val">1.00×</span></div>
+            <input id="opt-zoom" type="range" min="0.45" max="2.4" step="0.05" value="1.0" />
+          </label>
+
+          <label class="range-row" for="opt-rot-speed">
+            <div class="range-head"><span>Rotation Speed</span><span id="val-rot-speed" class="range-val">1.00×</span></div>
+            <input id="opt-rot-speed" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+          </label>
+
+          <div class="select-row">
+            <label for="opt-constellation" class="select-label">Active Constellation</label>
+            <select id="opt-constellation" class="select-input"></select>
+            <div class="btn-row">
+              <button id="btn-prev-const" class="pill-btn" type="button">← Prev <kbd>P</kbd></button>
+              <button id="btn-next-const" class="pill-btn" type="button">Next <kbd>N</kbd> →</button>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section class="setting-group">
-        <div class="group-title">Lyric Providers</div>
+        <section class="setting-card">
+          <div class="group-title">Sky Layers</div>
 
-        <div class="select-row">
-          <label for="opt-lyric-preferred" class="select-label">Preferred Source</label>
-          <select id="opt-lyric-preferred" class="select-input">
-            <option value="auto">Auto (Custom Hierarchy)</option>
-            <option value="limusic">Limusic (via Boidu)</option>
-            <option value="boidu">Boidu (Better Lyrics)</option>
-            <option value="lyricsplus">LyricsPlus</option>
-            <option value="unison">Unison</option>
-            <option value="lrclib">LRCLIB</option>
-            <option value="netease">Netease Cloud Music</option>
-            <option value="ytmusic">YouTube Music</option>
-            <option value="qqmusic">QQ Music</option>
-            <option value="kugou">Kugou</option>
-          </select>
-        </div>
+          <label class="toggle-row" for="opt-deep-sky">
+            <input id="opt-deep-sky" type="checkbox" checked />
+            <span>Deep-Sky &amp; Live Planets</span>
+          </label>
 
-        <div class="hierarchy-hint">Assign tiers (T1–T3) &amp; order. Higher tiers run first; same tier runs in parallel.</div>
-        <div id="lyric-hierarchy-list" class="hierarchy-list"></div>
+          <label class="toggle-row" for="opt-satellites">
+            <input id="opt-satellites" type="checkbox" checked />
+            <span>Satellites &amp; Voyagers</span>
+          </label>
 
-        <div class="btn-row">
-          <button id="btn-reset-hierarchy" class="pill-btn" type="button">Reset Hierarchy</button>
-          <button id="btn-refresh-lyrics" class="pill-btn" type="button">Re-search Lyrics (R)</button>
-        </div>
-      </section>
+          <label class="toggle-row" for="opt-equator">
+            <input id="opt-equator" type="checkbox" checked />
+            <span>Celestial Equator</span>
+          </label>
 
-      <section class="setting-group">
-        <div class="group-title">Typography &amp; Fonts</div>
+          <label class="toggle-row" for="opt-show-names">
+            <input id="opt-show-names" type="checkbox" checked />
+            <span>Constellation Names <kbd>C</kbd></span>
+          </label>
 
-        <div class="select-row">
-          <label for="opt-font-preset" class="select-label">Font Style</label>
-          <select id="opt-font-preset" class="select-input">
-            <option value="system">System UI (Cross-Browser)</option>
-            <option value="serif">Celestial Serif</option>
-            <option value="italic">Poetic Italic</option>
-            <option value="geometric">Modern Sans</option>
-            <option value="mono">Minimal Mono</option>
-            <option value="cinematic">Cinematic Display</option>
-            <option value="editorial">Editorial Garamond</option>
-            <option value="highcontrast">Noir Serif</option>
-            <option value="book">Classic Cambria</option>
-            <option value="humanist">Soft Humanist</option>
-            <option value="futuristic">Orbital Geometric</option>
-            <option value="condensed">Telemetry Condensed</option>
-            <option value="wide">Astral Light</option>
-            <option value="italicSans">Sleek Italic Sans</option>
-            <option value="script">Starlight Script</option>
-            <option value="handwritten">Midnight Ink</option>
-            <option value="code">Observatory Code</option>
-            <option value="custom">Custom Font</option>
-          </select>
-        </div>
+          <label class="toggle-row" for="opt-fact-card">
+            <input id="opt-fact-card" type="checkbox" checked />
+            <span>Constellation Fact Box <kbd>F</kbd></span>
+          </label>
 
-        <div class="select-row">
-          <label for="opt-custom-font-name" class="select-label">Custom Font Family</label>
-          <input id="opt-custom-font-name" class="text-input" type="text" placeholder="e.g. Playfair Display, JetBrains Mono" autocomplete="off" />
-        </div>
+          <label class="toggle-row" for="opt-proportional-sizes">
+            <input id="opt-proportional-sizes" type="checkbox" />
+            <span>Proportional Celestial Sizes</span>
+          </label>
 
-        <div class="select-row">
-          <div class="range-head"><span>Load Font File (.ttf/.otf/.woff2)</span><span id="val-font-file" class="range-val">None</span></div>
-          <div class="btn-row">
-            <label for="opt-font-file" class="pill-btn file-btn">Choose File…<input id="opt-font-file" type="file" accept=".ttf,.otf,.woff,.woff2" class="sr-file" /></label>
-            <button id="btn-clear-font" class="pill-btn" type="button">Clear</button>
-          </div>
-        </div>
-      </section>
-
-      <div class="drawer-footer">
-        <button id="btn-reset-defaults" class="pill-btn pill-btn-wide" type="button">Reset Defaults</button>
+          <label class="toggle-row" for="opt-free-explore">
+            <input id="opt-free-explore" type="checkbox" />
+            <span>Free Explore / Drag Mode <kbd>E</kbd></span>
+          </label>
+        </section>
       </div>
+
+      <div class="tab-panel" data-panel="lyrics" role="tabpanel">
+        <section class="setting-card">
+          <div class="group-title">Display &amp; Motion</div>
+
+          <div class="select-row">
+            <label for="opt-word-effect" class="select-label">Lyric Animation Effect</label>
+            <select id="opt-word-effect" class="select-input">
+              <option value="rise" selected>Fade Up (Classic Rise)</option>
+              <option value="fade">Clean Fade (Pure Opacity)</option>
+              <option value="drift">Drift Out (Radiate Away)</option>
+              <option value="pulse">Starburst Pop (Scale Accent)</option>
+              <option value="glow">Stellar Shimmer (Halo Breath)</option>
+            </select>
+          </div>
+
+          <label class="range-row" for="opt-word-size">
+            <div class="range-head"><span>Word Size</span><span id="val-word-size" class="range-val">20px</span></div>
+            <input id="opt-word-size" type="range" min="14" max="28" step="1" value="20" />
+          </label>
+
+          <label class="range-row" for="opt-word-limit">
+            <div class="range-head"><span>Words per Constellation</span><span id="val-word-limit" class="range-val">16 words</span></div>
+            <input id="opt-word-limit" type="range" min="6" max="40" step="1" value="16" />
+          </label>
+
+          <label class="range-row" for="opt-lyric-decay">
+            <div class="range-head"><span>Paused Lyric Decay</span><span id="val-lyric-decay" class="range-val">2.5s</span></div>
+            <input id="opt-lyric-decay" type="range" min="0.5" max="8.0" step="0.25" value="2.5" />
+          </label>
+        </section>
+
+        <section class="setting-card">
+          <div class="group-title">Sync &amp; Reading</div>
+
+          <div class="offset-row">
+            <label class="range-row" for="opt-sync-offset">
+              <div class="range-head"><span>Lyric Sync Offset</span><span id="val-offset" class="range-val">+0.0s</span></div>
+              <input id="opt-sync-offset" type="range" min="-5" max="5" step="0.1" value="0" />
+            </label>
+            <div class="btn-row">
+              <button id="btn-offset-minus" class="pill-btn" type="button">-0.2s</button>
+              <button id="btn-offset-reset" class="pill-btn" type="button">Reset (0)</button>
+              <button id="btn-offset-plus" class="pill-btn" type="button">+0.2s</button>
+            </div>
+          </div>
+
+          <label class="toggle-row" for="opt-romanize">
+            <input id="opt-romanize" type="checkbox" checked />
+            <span>Romanize Non-Latin Lyrics</span>
+          </label>
+
+          <label class="toggle-row" for="opt-bottom-line">
+            <input id="opt-bottom-line" type="checkbox" />
+            <span>Bottom Reference Line <kbd>L</kbd></span>
+          </label>
+
+          <label class="toggle-row" for="opt-instrumental">
+            <input id="opt-instrumental" type="checkbox" checked />
+            <span>Instrumental Solo Mode</span>
+          </label>
+        </section>
+      </div>
+
+      <div class="tab-panel" data-panel="sources" role="tabpanel">
+        <section class="setting-card">
+          <div class="group-title">Lyric Providers &amp; Tiers</div>
+
+          <div class="select-row">
+            <label for="opt-lyric-preferred" class="select-label">Preferred Source</label>
+            <select id="opt-lyric-preferred" class="select-input">
+              <option value="auto">Auto (Custom Hierarchy)</option>
+              <option value="limusic">Limusic (via Boidu)</option>
+              <option value="boidu">Boidu (Better Lyrics)</option>
+              <option value="lyricsplus">LyricsPlus</option>
+              <option value="unison">Unison</option>
+              <option value="lrclib">LRCLIB</option>
+              <option value="netease">Netease Cloud Music</option>
+              <option value="ytmusic">YouTube Music</option>
+              <option value="qqmusic">QQ Music</option>
+              <option value="kugou">Kugou</option>
+            </select>
+          </div>
+
+          <div class="hierarchy-hint">Assign tiers (T1–T3) &amp; order. Higher tiers run first; same tier runs in parallel.</div>
+          <div id="lyric-hierarchy-list" class="hierarchy-list"></div>
+
+          <div class="btn-row">
+            <button id="btn-reset-hierarchy" class="pill-btn" type="button">Reset Tiers</button>
+            <button id="btn-refresh-lyrics" class="pill-btn" type="button">Re-search <kbd>R</kbd></button>
+          </div>
+        </section>
+      </div>
+
+      <div class="tab-panel" data-panel="app" role="tabpanel">
+        <section class="setting-card">
+          <div class="group-title">Typography &amp; Fonts</div>
+
+          <div class="select-row">
+            <label for="opt-font-preset" class="select-label">Font Style</label>
+            <select id="opt-font-preset" class="select-input">
+              <option value="system">System UI (Cross-Browser)</option>
+              <option value="serif">Celestial Serif</option>
+              <option value="italic">Poetic Italic</option>
+              <option value="geometric">Modern Sans</option>
+              <option value="mono">Minimal Mono</option>
+              <option value="cinematic">Cinematic Display</option>
+              <option value="editorial">Editorial Garamond</option>
+              <option value="highcontrast">Noir Serif</option>
+              <option value="book">Classic Cambria</option>
+              <option value="humanist">Soft Humanist</option>
+              <option value="futuristic">Orbital Geometric</option>
+              <option value="condensed">Telemetry Condensed</option>
+              <option value="wide">Astral Light</option>
+              <option value="italicSans">Sleek Italic Sans</option>
+              <option value="script">Starlight Script</option>
+              <option value="handwritten">Midnight Ink</option>
+              <option value="code">Observatory Code</option>
+              <option value="custom">Custom Font</option>
+            </select>
+          </div>
+
+          <div class="select-row">
+            <label for="opt-custom-font-name" class="select-label">Custom Font Family</label>
+            <input id="opt-custom-font-name" class="text-input" type="text" placeholder="e.g. Playfair Display, JetBrains Mono" autocomplete="off" />
+          </div>
+
+          <div class="select-row">
+            <div class="range-head"><span>Load Font File (.ttf/.otf/.woff2)</span><span id="val-font-file" class="range-val">None</span></div>
+            <div class="btn-row">
+              <label for="opt-font-file" class="pill-btn file-btn">Choose File…<input id="opt-font-file" type="file" accept=".ttf,.otf,.woff,.woff2" class="sr-file" /></label>
+              <button id="btn-clear-font" class="pill-btn" type="button">Clear</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="setting-card">
+          <div class="group-title">Interface &amp; Modes</div>
+
+          <label class="toggle-row" for="opt-always-on-top">
+            <input id="opt-always-on-top" type="checkbox" />
+            <span>Always on Top <kbd>T</kbd></span>
+          </label>
+
+          <label class="toggle-row" for="opt-hover-inspector">
+            <input id="opt-hover-inspector" type="checkbox" checked />
+            <span>Hover Star Inspector</span>
+          </label>
+
+          <label class="toggle-row" for="opt-player-controls">
+            <input id="opt-player-controls" type="checkbox" checked />
+            <span>Player Controls <kbd>M</kbd></span>
+          </label>
+
+          <label class="toggle-row" for="opt-demo-mode">
+            <input id="opt-demo-mode" type="checkbox" />
+            <span>Demo Mode <kbd>D</kbd></span>
+          </label>
+        </section>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button id="btn-reset-defaults" class="pill-btn pill-btn-wide" type="button">Reset All Defaults</button>
     </div>
   </aside>
 
