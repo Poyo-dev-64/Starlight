@@ -15,6 +15,15 @@ function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
+function hashString32(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
 function easeOutCubic(t) {
   const x = t < 0 ? 0 : t > 1 ? 1 : t;
   const inv = 1 - x;
@@ -250,9 +259,63 @@ function fastHexRgba(hex, alpha) {
   return prefix + ALPHA_SUFFIX[alphaIdx(alpha)];
 }
 
-const DEFAULT_PALETTE = ['#ffffff', '#cfe4ff', '#fff3d6', '#b9d4ff', '#ffd6a3'];
+function hexToRgb(hex) {
+  if (!hex || typeof hex !== 'string') return [207, 228, 255];
+  const clean = hex.charCodeAt(0) === 35 ? hex.slice(1) : hex;
+  const n = parseInt(clean, 16);
+  if (Number.isNaN(n)) return [207, 228, 255];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbToHex(r, g, b) {
+  const cr = clamp(Math.round(r), 0, 255);
+  const cg = clamp(Math.round(g), 0, 255);
+  const cb = clamp(Math.round(b), 0, 255);
+  return `#${((1 << 24) + (cr << 16) + (cg << 8) + cb).toString(16).slice(1)}`;
+}
+
+function rgbToHexQuantized(r, g, b) {
+  const cr = clamp(Math.round(r / 16) * 16, 0, 255);
+  const cg = clamp(Math.round(g / 16) * 16, 0, 255);
+  const cb = clamp(Math.round(b / 16) * 16, 0, 255);
+  return `#${((1 << 24) + (cr << 16) + (cg << 8) + cb).toString(16).slice(1)}`;
+}
+
+function lerpHex(hexA, hexB, t, quantize = false) {
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  const r = a[0] + (b[0] - a[0]) * t;
+  const g = a[1] + (b[1] - a[1]) * t;
+  const bl = a[2] + (b[2] - a[2]) * t;
+  return quantize ? rgbToHexQuantized(r, g, bl) : rgbToHex(r, g, bl);
+}
+
+function lerpRgbTuple(a, b, t) {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+  ];
+}
+
+function rgbaFromTuple(rgb, alpha) {
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+}
+
+const DEFAULT_PALETTE = ['#f4f7ff', '#cfe4ff', '#fff3d6', '#b9d4ff', '#ffd6a3'];
 const BG_ALPHA_MULTS = [0.22, 0.45, 0.70, 0.94];
 const BG_BUCKET_COUNT = DEFAULT_PALETTE.length * 4;
+const DEFAULT_STAR_HEXES = ['#cfe4ff', '#b9d4ff', '#edf4ff', '#fff3d6', '#ffd6a3', '#ffb98a'];
+
+export const MUSIC_MODES = {
+  full: { id: 'full', label: 'Full Mix (Balanced)', accent: null, secondary: null },
+  bass: { id: 'bass', label: 'Bass & Sub-Kick Only (Coral Red)', accent: '#ff6b7a', secondary: '#ff9466' },
+  guitar: { id: 'guitar', label: 'Guitar Riffs & Leads (Molten Gold)', accent: '#ffbf47', secondary: '#ffe082' },
+  snare: { id: 'snare', label: 'Snares & Claps (Electric Violet)', accent: '#c084fc', secondary: '#e879f9' },
+  hihat: { id: 'hihat', label: 'Hi-Hats & Cymbals (Glacial Cyan)', accent: '#5eead4', secondary: '#7dd3fc' },
+  vocals: { id: 'vocals', label: 'Vocals & Melody (Soft Rose)', accent: '#fda4af', secondary: '#fbcfe8' },
+  multiband: { id: 'multiband', label: 'Multi-Band Spectrum (All Instruments)', accent: '#ffbf47', secondary: '#5eead4' },
+};
 
 export const COLOR_THEMES = {
   starlight: {
@@ -514,7 +577,168 @@ export const COLOR_THEMES = {
     },
     _luts: null,
   },
+  christmas: {
+    id: 'christmas',
+    label: 'Christmas (Red, Green & Snowfall)',
+    bg: '#020508',
+    brand: '#ff6b7a',
+    text: '#f5f8ff',
+    textMuted: '#9db8ae',
+    hudBorder: 'rgba(255, 118, 132, 0.25)',
+    hudBorderStrong: 'rgba(110, 231, 164, 0.55)',
+    hudHover: 'rgba(255, 118, 132, 0.14)',
+    hudActive: 'rgba(110, 231, 164, 0.20)',
+    panelBg: 'rgba(10, 18, 16, 0.86)',
+    panelSolid: 'rgba(8, 14, 13, 0.94)',
+    inputBg: '#060c0b',
+    wordIdle: 'rgba(244, 248, 255, 0.28)',
+    wordGlow: 'rgba(255, 118, 132, 0.72)',
+    wordPastGlow: 'rgba(110, 231, 164, 0.34)',
+    ambLineRgb: [116, 196, 150],
+    heroLineRgb: [240, 112, 128],
+    bridgeLineRgb: [126, 226, 166],
+    heroGlowRgb: [255, 238, 242],
+    starLabelRgb: [176, 236, 200],
+    ambLabelHex: '#8fd2ac',
+    titleFill: 'rgba(248, 186, 194, 0.48)',
+    wordStroke: 'rgba(255, 108, 124, 0.28)',
+    wordPastFill: 'rgba(220, 248, 232, 0.80)',
+    palette: ['#f4f8ff', '#ff6474', '#58dc8c', '#ff949e', '#92f0b6'],
+    bridgeTints: ['#ff6474', '#58dc8c', '#f4f8ff'],
+    starMap: {
+      '#cfe4ff': '#f4f8ff',
+      '#b9d4ff': '#58dc8c',
+      '#edf4ff': '#f8fbff',
+      '#fff3d6': '#ff949e',
+      '#ffd6a3': '#ff6474',
+      '#ffb98a': '#92f0b6',
+    },
+    _luts: null,
+  },
+  auto: {
+    id: 'auto',
+    label: 'Auto (Seamless Colour Cycle)',
+    dynamic: true,
+    bg: '#000000',
+    brand: '#cfe4ff',
+    text: '#eef4ff',
+    textMuted: '#9aa9c4',
+    hudBorder: 'rgba(207, 228, 255, 0.22)',
+    hudBorderStrong: 'rgba(207, 228, 255, 0.58)',
+    hudHover: 'rgba(207, 228, 255, 0.14)',
+    hudActive: 'rgba(207, 228, 255, 0.20)',
+    panelBg: 'rgba(10, 15, 24, 0.85)',
+    panelSolid: 'rgba(8, 13, 22, 0.93)',
+    inputBg: '#070a10',
+    wordIdle: 'rgba(220, 234, 255, 0.28)',
+    wordGlow: 'rgba(195, 226, 255, 0.72)',
+    wordPastGlow: 'rgba(175, 210, 255, 0.30)',
+    ambLineRgb: [160, 196, 248],
+    heroLineRgb: [170, 206, 255],
+    bridgeLineRgb: [180, 214, 255],
+    heroGlowRgb: [225, 242, 255],
+    starLabelRgb: [180, 210, 255],
+    ambLabelHex: '#9dbce8',
+    titleFill: 'rgba(175, 202, 240, 0.44)',
+    wordStroke: 'rgba(175, 218, 255, 0.26)',
+    wordPastFill: 'rgba(214, 232, 255, 0.78)',
+    palette: DEFAULT_PALETTE,
+    bridgeTints: ['#cfe4ff', '#fff3d6', '#b9d4ff'],
+    starMap: null,
+    _luts: null,
+  },
+  disco: {
+    id: 'disco',
+    label: 'Disco (Beat-Drop Colour Shifts)',
+    dynamic: true,
+    bg: '#04010a',
+    brand: '#f472b6',
+    text: '#f8f2ff',
+    textMuted: '#b89ec9',
+    hudBorder: 'rgba(244, 114, 182, 0.25)',
+    hudBorderStrong: 'rgba(244, 114, 182, 0.58)',
+    hudHover: 'rgba(244, 114, 182, 0.15)',
+    hudActive: 'rgba(244, 114, 182, 0.22)',
+    panelBg: 'rgba(16, 9, 26, 0.86)',
+    panelSolid: 'rgba(13, 7, 22, 0.93)',
+    inputBg: '#0b0612',
+    wordIdle: 'rgba(245, 220, 255, 0.28)',
+    wordGlow: 'rgba(244, 114, 182, 0.74)',
+    wordPastGlow: 'rgba(198, 148, 255, 0.32)',
+    ambLineRgb: [198, 136, 236],
+    heroLineRgb: [244, 128, 198],
+    bridgeLineRgb: [134, 214, 255],
+    heroGlowRgb: [255, 228, 248],
+    starLabelRgb: [232, 184, 255],
+    ambLabelHex: '#d29be8',
+    titleFill: 'rgba(244, 166, 218, 0.46)',
+    wordStroke: 'rgba(244, 114, 182, 0.28)',
+    wordPastFill: 'rgba(245, 224, 255, 0.80)',
+    palette: ['#f4f7ff', '#f472b6', '#7dd3fc', '#c084fc', '#fde08d'],
+    bridgeTints: ['#f472b6', '#7dd3fc', '#c084fc'],
+    starMap: {
+      '#cfe4ff': '#f472b6',
+      '#b9d4ff': '#7dd3fc',
+      '#edf4ff': '#f6edff',
+      '#fff3d6': '#fde08d',
+      '#ffd6a3': '#c084fc',
+      '#ffb98a': '#fb7185',
+    },
+    _luts: null,
+  },
 };
+
+const AUTO_CYCLE_THEMES = ['starlight', 'nebula', 'aurora', 'amber', 'crimson', 'ocean'];
+
+const DISCO_PALETTES = [
+  { brand: '#f472b6', sec: '#7dd3fc', tri: '#c084fc', bg: '#050109', rgb: [244, 114, 182], secRgb: [125, 211, 252] },
+  { brand: '#38bdf8', sec: '#f472b6', tri: '#fde08d', bg: '#01050b', rgb: [56, 189, 248], secRgb: [244, 114, 182] },
+  { brand: '#fbbf24', sec: '#fb7185', tri: '#a78bfa', bg: '#070401', rgb: [251, 191, 36], secRgb: [251, 113, 133] },
+  { brand: '#a78bfa', sec: '#34d399', tri: '#f472b6', bg: '#04020b', rgb: [167, 139, 250], secRgb: [52, 211, 153] },
+  { brand: '#34d399', sec: '#38bdf8', tri: '#fbbf24', bg: '#010705', rgb: [52, 211, 153], secRgb: [56, 189, 248] },
+  { brand: '#fb7185', sec: '#fde08d', tri: '#60a5fa', bg: '#080204', rgb: [251, 113, 133], secRgb: [253, 224, 141] },
+  { brand: '#60a5fa', sec: '#c084fc', tri: '#5eead4', bg: '#01040b', rgb: [96, 165, 250], secRgb: [192, 132, 252] },
+];
+
+function makeDiscoThemeObj(idx) {
+  const p = DISCO_PALETTES[idx % DISCO_PALETTES.length];
+  return {
+    id: `disco:${idx}`,
+    bg: p.bg,
+    brand: p.brand,
+    text: '#f5f2ff',
+    textMuted: '#b8a8cc',
+    hudBorder: rgbaFromTuple(p.rgb, 0.25),
+    hudBorderStrong: rgbaFromTuple(p.rgb, 0.58),
+    hudHover: rgbaFromTuple(p.rgb, 0.14),
+    hudActive: rgbaFromTuple(p.rgb, 0.22),
+    panelBg: 'rgba(12, 8, 20, 0.86)',
+    panelSolid: 'rgba(10, 7, 17, 0.94)',
+    inputBg: '#080510',
+    wordIdle: 'rgba(244, 232, 255, 0.28)',
+    wordGlow: rgbaFromTuple(p.rgb, 0.72),
+    wordPastGlow: rgbaFromTuple(p.secRgb, 0.34),
+    ambLineRgb: lerpRgbTuple(p.rgb, p.secRgb, 0.45),
+    heroLineRgb: p.rgb,
+    bridgeLineRgb: p.secRgb,
+    heroGlowRgb: lerpRgbTuple(p.rgb, [248, 248, 255], 0.65),
+    starLabelRgb: lerpRgbTuple(p.rgb, [235, 242, 255], 0.4),
+    ambLabelHex: p.sec,
+    titleFill: rgbaFromTuple(p.rgb, 0.48),
+    wordStroke: rgbaFromTuple(p.rgb, 0.28),
+    wordPastFill: 'rgba(242, 236, 255, 0.80)',
+    palette: ['#f4f7ff', p.brand, p.sec, p.tri, '#f6e8ff'],
+    bridgeTints: [p.brand, p.sec, p.tri],
+    starMap: {
+      '#cfe4ff': p.brand,
+      '#b9d4ff': p.sec,
+      '#edf4ff': '#f4f7ff',
+      '#fff3d6': p.tri,
+      '#ffd6a3': p.brand,
+      '#ffb98a': p.sec,
+    },
+  };
+}
 
 function getThemeLuts(theme) {
   if (!theme._luts) {
@@ -553,14 +777,27 @@ export class StarVisualizer {
       effectsIntensity: 1.0,
       lineOpacity: 1.0,
       audioReactivity: 1.0,
+      musicMode: 'full',
       zoom: 1.0,
       rotationSpeed: 1.0,
       wordFontSize: 20,
       fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
       fontStyle: 'normal',
+      fontWeight: 600,
+      fontCase: 'none',
+      fontLetterSpacing: 0.0,
+      fontStrokeWidth: 4.8,
+      fontStrokeColor: '#000000',
+      fontGlowStrength: 1.0,
+      fontCustomColors: false,
+      fontColor: '#f4f7ff',
+      fontPastColor: '#cfe4ff',
+      fontGlowColor: '#9cc8ff',
       showDeepSky: true,
       showSatellites: true,
       showEquator: true,
+      showBloomGodrays: true,
+      bloomStrength: 1.0,
       instrumentalMode: true,
       hoverInspector: true,
       proportionalSizes: false,
@@ -570,6 +807,42 @@ export class StarVisualizer {
     };
     this.theme = COLOR_THEMES.starlight;
     this.themeLuts = getThemeLuts(this.theme);
+    this._liveTheme = {
+      id: 'live',
+      bg: '#000000',
+      brand: '#cfe4ff',
+      text: '#eef4ff',
+      textMuted: '#9aa9c4',
+      hudBorder: 'rgba(207, 228, 255, 0.22)',
+      hudBorderStrong: 'rgba(207, 228, 255, 0.58)',
+      hudHover: 'rgba(207, 228, 255, 0.14)',
+      hudActive: 'rgba(207, 228, 255, 0.20)',
+      panelBg: 'rgba(10, 15, 24, 0.85)',
+      panelSolid: 'rgba(8, 13, 22, 0.93)',
+      inputBg: '#070a10',
+      wordIdle: 'rgba(220, 234, 255, 0.28)',
+      wordGlow: 'rgba(195, 226, 255, 0.72)',
+      wordPastGlow: 'rgba(175, 210, 255, 0.30)',
+      ambLineRgb: [160, 196, 248],
+      heroLineRgb: [170, 206, 255],
+      bridgeLineRgb: [180, 214, 255],
+      heroGlowRgb: [225, 242, 255],
+      starLabelRgb: [180, 210, 255],
+      ambLabelHex: '#9dbce8',
+      titleFill: 'rgba(175, 202, 240, 0.44)',
+      wordStroke: 'rgba(175, 218, 255, 0.26)',
+      wordPastFill: 'rgba(214, 232, 255, 0.78)',
+      palette: [...DEFAULT_PALETTE],
+      bridgeTints: ['#cfe4ff', '#fff3d6', '#b9d4ff'],
+      starMap: {},
+      _luts: null,
+    };
+    this._discoIdx = 0;
+    this._discoFromIdx = 0;
+    this._discoBlend = 1;
+    this._discoLastSwitchAt = -10;
+    this._discoDropFlash = 0;
+    this._lastDynamicLutAt = -10;
     this.currentZoom = 1.0;
     this.pausedIdleSec = 0;
     this.lastDomeRadius = 400;
@@ -595,6 +868,17 @@ export class StarVisualizer {
       wikiUrl: resolveDeepSkyWikiUrl(obj),
     }));
     this.starSprites = this._buildStarSprites();
+    this.bloomSprites = new Map();
+    this.flareSprites = new Map();
+    this.godraySprites = new Map();
+    this.dsoBitmapCache = new Map();
+    this.planetCache = new Map();
+    this.snowSprites = [];
+    this._godrayAnchor = { x: 0, y: 0, hasPos: false };
+    this._bloomBufA = null;
+    this._bloomBufB = null;
+    this._bloomBufCtxA = null;
+    this._bloomBufCtxB = null;
 
     // Offscreen caches for expensive software-Canvas2D text outlines & lunar phase clip
     this.wordBitmapCache = new Map();
@@ -611,9 +895,11 @@ export class StarVisualizer {
     this.spacecraft = computeSpacecraft(nowDate, this.solarSystem);
     this.lastEphemerisAt = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
 
-    // Flat SoA background starfield + reusable batch buckets
+    // Flat SoA background starfield + Milky Way clouds + Christmas snowfall + reusable batch buckets
     this._initSphereStars(320, 120);
+    this._initMilkyWayClouds(24);
     this._initCelestialEquator();
+    this._initSnowflakes(110);
     this.bgBuckets = Array.from({ length: BG_BUCKET_COUNT }, () => new Float32Array(450 * 3));
     this.bgBucketCounts = new Int32Array(BG_BUCKET_COUNT);
 
@@ -628,7 +914,29 @@ export class StarVisualizer {
     this.shootingStars = [];
     this.nextShootingStarAt = 3.5;
     this.lastBeatShootingStarAt = 0;
-    this.audioEnergy = { bass: 0, mid: 0, treble: 0, rms: 0, beat: 0, kick: 0, instrumental: 0 };
+    this.audioEnergy = {
+      bass: 0,
+      mid: 0,
+      treble: 0,
+      rms: 0,
+      beat: 0,
+      kick: 0,
+      instrumental: 0,
+      guitar: 0,
+      snare: 0,
+      hihat: 0,
+      vocal: 0,
+      drop: 0,
+    };
+    this._musicState = {
+      mode: 'full',
+      energy: 0,
+      punch: 0,
+      accentHex: null,
+      secondaryHex: null,
+      isIsolated: false,
+      isMultiband: false,
+    };
     this.ambientMotionEnv = 0.35;
     this.kickBobY = 0;
     this.kickBobVel = 0;
@@ -740,27 +1048,152 @@ export class StarVisualizer {
 
   _buildStarSprites() {
     if (typeof document === 'undefined') return new Map();
-    const colors = ['#ffffff', '#cfe4ff', '#b9d4ff', '#edf4ff', '#fff3d6', '#ffd6a3', '#ffb98a'];
+    const colors = ['#f4f7ff', '#ffffff', '#cfe4ff', '#b9d4ff', '#edf4ff', '#fff3d6', '#ffd6a3', '#ffb98a'];
     const map = new Map();
-    const size = 96;
-    const half = size / 2;
-
     for (const hex of colors) {
-      const off = document.createElement('canvas');
-      off.width = size;
-      off.height = size;
-      const octx = off.getContext('2d');
-      const grad = octx.createRadialGradient(half, half, 0, half, half, half);
-      grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      grad.addColorStop(0.12, fastHexRgba(hex, 0.92));
-      grad.addColorStop(0.32, fastHexRgba(hex, 0.38));
-      grad.addColorStop(0.65, fastHexRgba(hex, 0.08));
-      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      octx.fillStyle = grad;
-      octx.fillRect(0, 0, size, size);
-      map.set(hex, off);
+      map.set(hex, this._createOpticalGlowCanvas(hex, 128, false));
     }
     return map;
+  }
+
+  _createOpticalGlowCanvas(hex, size, wideBloom) {
+    const half = size * 0.5;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+    if (wideBloom) {
+      grad.addColorStop(0, fastHexRgba(hex, 0.44));
+      grad.addColorStop(0.18, fastHexRgba(hex, 0.27));
+      grad.addColorStop(0.44, fastHexRgba(hex, 0.11));
+      grad.addColorStop(0.74, fastHexRgba(hex, 0.03));
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    } else {
+      grad.addColorStop(0, 'rgba(248, 250, 255, 0.96)');
+      grad.addColorStop(0.09, 'rgba(244, 247, 255, 0.84)');
+      grad.addColorStop(0.21, fastHexRgba(hex, 0.72));
+      grad.addColorStop(0.38, fastHexRgba(hex, 0.30));
+      grad.addColorStop(0.66, fastHexRgba(hex, 0.08));
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    }
+    octx.fillStyle = grad;
+    octx.fillRect(0, 0, size, size);
+    return off;
+  }
+
+  _initMilkyWayClouds(count) {
+    this.mwCloudCount = count;
+    this.mwCloudDirX = new Float32Array(count);
+    this.mwCloudDirY = new Float32Array(count);
+    this.mwCloudDirZ = new Float32Array(count);
+    this.mwCloudSize = new Float32Array(count);
+    this.mwCloudAlpha = new Float32Array(count);
+    this.mwCloudColorIdx = new Uint8Array(count);
+
+    const riftCount = 12;
+    this.mwRiftCount = riftCount;
+    this.mwRiftDirX = new Float32Array(riftCount);
+    this.mwRiftDirY = new Float32Array(riftCount);
+    this.mwRiftDirZ = new Float32Array(riftCount);
+    this.mwRiftSize = new Float32Array(riftCount);
+
+    const galPole = normalize3(0.45, -0.78, 0.43);
+    const galU = normalize3(...cross3([0, 0, 1], galPole));
+    const galV = normalize3(...cross3(galPole, galU));
+    let seed = 0x9e3779b9;
+    const rand = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    for (let i = 0; i < count; i++) {
+      const lon = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.25;
+      const lat = (rand() - 0.5) * 0.20;
+      const cosL = Math.cos(lat);
+      const lx = cosL * Math.cos(lon);
+      const ly = cosL * Math.sin(lon);
+      const lz = Math.sin(lat);
+      const dir = normalize3(
+        lx * galU[0] + ly * galV[0] + lz * galPole[0],
+        lx * galU[1] + ly * galV[1] + lz * galPole[1],
+        lx * galU[2] + ly * galV[2] + lz * galPole[2]
+      );
+      this.mwCloudDirX[i] = dir[0];
+      this.mwCloudDirY[i] = dir[1];
+      this.mwCloudDirZ[i] = dir[2];
+      this.mwCloudSize[i] = 0.095 + rand() * 0.085;
+      this.mwCloudAlpha[i] = 0.038 + rand() * 0.048;
+      this.mwCloudColorIdx[i] = i % 3 === 0 ? 2 : 1;
+    }
+
+    for (let i = 0; i < riftCount; i++) {
+      const lon = (i / riftCount) * Math.PI * 2 + (rand() - 0.5) * 0.18;
+      const lat = (rand() - 0.5) * 0.055;
+      const cosL = Math.cos(lat);
+      const lx = cosL * Math.cos(lon);
+      const ly = cosL * Math.sin(lon);
+      const lz = Math.sin(lat);
+      const dir = normalize3(
+        lx * galU[0] + ly * galV[0] + lz * galPole[0],
+        lx * galU[1] + ly * galV[1] + lz * galPole[1],
+        lx * galU[2] + ly * galV[2] + lz * galPole[2]
+      );
+      this.mwRiftDirX[i] = dir[0];
+      this.mwRiftDirY[i] = dir[1];
+      this.mwRiftDirZ[i] = dir[2];
+      this.mwRiftSize[i] = 0.05 + rand() * 0.04;
+    }
+  }
+
+  _initSnowflakes(count) {
+    this.snowCount = count;
+    this.snowX = new Float32Array(count);
+    this.snowY = new Float32Array(count);
+    this.snowLayer = new Uint8Array(count);
+    this.snowSpeed = new Float32Array(count);
+    this.snowDrift = new Float32Array(count);
+    this.snowPhase = new Float32Array(count);
+    this.snowSize = new Float32Array(count);
+    this.snowTint = new Uint8Array(count);
+    let seed = 0x12252026;
+    const rand = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < count; i++) {
+      const layer = i % 3;
+      this.snowX[i] = rand();
+      this.snowY[i] = rand();
+      this.snowLayer[i] = layer;
+      this.snowSpeed[i] = (0.022 + rand() * 0.024) * (1 + layer * 0.52);
+      this.snowDrift[i] = 0.008 + rand() * 0.015;
+      this.snowPhase[i] = rand() * Math.PI * 2;
+      this.snowSize[i] = (1.8 + rand() * 1.6) * (1 + layer * 0.45);
+      this.snowTint[i] = i % 9 === 0 ? 1 : i % 11 === 0 ? 2 : 0; // mostly snow-white, rare soft festive red/green glint
+    }
+  }
+
+  _getSnowflakeSprite(tintIdx) {
+    if (typeof document === 'undefined') return null;
+    if (this.snowSprites[tintIdx]) return this.snowSprites[tintIdx];
+    const colors = ['#f4f8ff', '#ffd6dc', '#c6f7d8'];
+    const hex = colors[tintIdx] || '#f4f8ff';
+    const size = 32;
+    const half = size * 0.5;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    const g = octx.createRadialGradient(half, half, 0, half, half, half);
+    g.addColorStop(0, fastHexRgba(hex, 0.92));
+    g.addColorStop(0.28, fastHexRgba(hex, 0.56));
+    g.addColorStop(0.65, fastHexRgba(hex, 0.14));
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    octx.fillStyle = g;
+    octx.fillRect(0, 0, size, size);
+    this.snowSprites[tintIdx] = off;
+    return off;
   }
 
   _initSphereStars(fieldCount, milkyWayCount) {
@@ -819,17 +1252,178 @@ export class StarVisualizer {
     }
   }
 
-  _applyTheme(themeId) {
-    const nextTheme = COLOR_THEMES[themeId] || COLOR_THEMES.starlight;
-    this.theme = nextTheme;
-    this.themeLuts = getThemeLuts(nextTheme);
-    const starMap = nextTheme.starMap;
+  _syncConstellationThemeColors(themeObj) {
+    const starMap = themeObj.starMap;
     for (let i = 0; i < this.skyConstellations.length; i++) {
       const pool = this.skyConstellations[i].projPool;
       for (let j = 0; j < pool.length; j++) {
         const s = pool[j];
         s.renderColor = (starMap && starMap[s.color]) || s.color;
       }
+    }
+  }
+
+  _blendThemesIntoLive(a, b, t, quantizeSprites) {
+    const live = this._liveTheme;
+    live.id = `${this.settings.colorTheme}`;
+    live.bg = lerpHex(a.bg, b.bg, t, false);
+    live.brand = lerpHex(a.brand, b.brand, t, quantizeSprites);
+    live.text = lerpHex(a.text, b.text, t, false);
+    live.textMuted = lerpHex(a.textMuted, b.textMuted, t, false);
+    live.ambLineRgb = lerpRgbTuple(a.ambLineRgb, b.ambLineRgb, t);
+    live.heroLineRgb = lerpRgbTuple(a.heroLineRgb, b.heroLineRgb, t);
+    live.bridgeLineRgb = lerpRgbTuple(a.bridgeLineRgb, b.bridgeLineRgb, t);
+    live.heroGlowRgb = lerpRgbTuple(a.heroGlowRgb, b.heroGlowRgb, t);
+    live.starLabelRgb = lerpRgbTuple(a.starLabelRgb, b.starLabelRgb, t);
+    live.ambLabelHex = lerpHex(a.ambLabelHex, b.ambLabelHex, t, true);
+    live.hudBorder = rgbaFromTuple(live.heroLineRgb, 0.24);
+    live.hudBorderStrong = rgbaFromTuple(live.heroLineRgb, 0.56);
+    live.hudHover = rgbaFromTuple(live.heroLineRgb, 0.14);
+    live.hudActive = rgbaFromTuple(live.heroLineRgb, 0.20);
+    live.panelBg = a.panelBg;
+    live.panelSolid = a.panelSolid;
+    live.inputBg = a.inputBg;
+    live.wordIdle = a.wordIdle;
+    live.wordGlow = rgbaFromTuple(live.heroLineRgb, 0.72);
+    live.wordPastGlow = rgbaFromTuple(live.bridgeLineRgb, 0.32);
+    live.titleFill = rgbaFromTuple(live.starLabelRgb, 0.45);
+    live.wordStroke = rgbaFromTuple(live.heroLineRgb, 0.27);
+    live.wordPastFill = a.wordPastFill;
+
+    for (let i = 0; i < DEFAULT_PALETTE.length; i++) {
+      live.palette[i] = lerpHex(
+        a.palette[i] || DEFAULT_PALETTE[i],
+        b.palette[i] || DEFAULT_PALETTE[i],
+        t,
+        quantizeSprites
+      );
+    }
+    for (let i = 0; i < 3; i++) {
+      live.bridgeTints[i] = lerpHex(
+        a.bridgeTints[i] || a.brand,
+        b.bridgeTints[i] || b.brand,
+        t,
+        quantizeSprites
+      );
+    }
+    for (let i = 0; i < DEFAULT_STAR_HEXES.length; i++) {
+      const k = DEFAULT_STAR_HEXES[i];
+      const ca = (a.starMap && a.starMap[k]) || k;
+      const cb = (b.starMap && b.starMap[k]) || k;
+      live.starMap[k] = lerpHex(ca, cb, t, quantizeSprites);
+    }
+    live._luts = null;
+    return live;
+  }
+
+  _updateDynamicTheme(dt, nowSec, isPlaying) {
+    const mode = this.settings.colorTheme;
+    if (mode !== 'auto' && mode !== 'disco') return;
+
+    this._discoDropFlash *= Math.exp(-dt * 5.2);
+
+    if (mode === 'auto') {
+      const count = AUTO_CYCLE_THEMES.length;
+      const cyclePos = (nowSec / 16) % count;
+      const idxA = Math.floor(cyclePos) % count;
+      const idxB = (idxA + 1) % count;
+      const rawFrac = cyclePos - Math.floor(cyclePos);
+      const t = 0.5 - 0.5 * Math.cos(Math.PI * rawFrac);
+      const themeA = COLOR_THEMES[AUTO_CYCLE_THEMES[idxA]];
+      const themeB = COLOR_THEMES[AUTO_CYCLE_THEMES[idxB]];
+      this._blendThemesIntoLive(themeA, themeB, t, true);
+      this.theme = this._liveTheme;
+      if (nowSec - this._lastDynamicLutAt >= 0.09) {
+        this._lastDynamicLutAt = nowSec;
+        this.themeLuts = getThemeLuts(this._liveTheme);
+        this._syncConstellationThemeColors(this._liveTheme);
+      }
+    } else if (mode === 'disco') {
+      const dropVal = this.audioEnergy.drop || 0;
+      const kickBeat = Math.max(this.audioEnergy.kick || 0, this.audioEnergy.beat || 0);
+      const elapsed = nowSec - this._discoLastSwitchAt;
+      const triggered =
+        (dropVal > 0.52 && elapsed >= 0.42) ||
+        (isPlaying && kickBeat > 0.78 && elapsed >= 2.6);
+
+      if (triggered) {
+        this._discoLastSwitchAt = nowSec;
+        this._discoFromIdx = this._discoIdx;
+        const step = 1 + Math.floor(Math.random() * (DISCO_PALETTES.length - 1));
+        this._discoIdx = (this._discoIdx + step) % DISCO_PALETTES.length;
+        this._discoBlend = 0;
+        this._discoDropFlash = 1.0;
+      }
+
+      if (this._discoBlend < 1) {
+        this._discoBlend = Math.min(1, this._discoBlend + dt * 5.8);
+      }
+      const t = easeOutCubic(this._discoBlend);
+      const themeA = makeDiscoThemeObj(this._discoFromIdx);
+      const themeB = makeDiscoThemeObj(this._discoIdx);
+      this._blendThemesIntoLive(themeA, themeB, t, true);
+      this.theme = this._liveTheme;
+      if (this._discoBlend < 1 || nowSec - this._lastDynamicLutAt >= 0.08) {
+        this._lastDynamicLutAt = nowSec;
+        this.themeLuts = getThemeLuts(this._liveTheme);
+        this._syncConstellationThemeColors(this._liveTheme);
+      }
+    }
+  }
+
+  getDynamicThemeCss() {
+    if (this.settings.colorTheme === 'auto' || this.settings.colorTheme === 'disco') {
+      return this._liveTheme;
+    }
+    return this.theme;
+  }
+
+  _computeMusicState() {
+    const mode = this.settings.musicMode || 'full';
+    const meta = MUSIC_MODES[mode] || MUSIC_MODES.full;
+    const ae = this.audioEnergy;
+    const ms = this._musicState;
+    ms.mode = mode;
+    ms.accentHex = meta.accent;
+    ms.secondaryHex = meta.secondary;
+    ms.isMultiband = mode === 'multiband';
+    ms.isIsolated = mode !== 'full' && mode !== 'multiband';
+
+    if (mode === 'bass') {
+      ms.energy = clamp(Math.max(ae.kick, ae.bass * 0.92), 0, 1.4);
+      ms.punch = clamp(ae.kick, 0, 1.4);
+    } else if (mode === 'guitar') {
+      ms.energy = clamp(Math.max(ae.guitar, ae.mid * 0.55), 0, 1.4);
+      ms.punch = clamp(ae.guitar, 0, 1.4);
+    } else if (mode === 'snare') {
+      ms.energy = clamp(ae.snare, 0, 1.4);
+      ms.punch = clamp(ae.snare, 0, 1.4);
+    } else if (mode === 'hihat') {
+      ms.energy = clamp(ae.hihat, 0, 1.4);
+      ms.punch = clamp(ae.hihat, 0, 1.4);
+    } else if (mode === 'vocals') {
+      ms.energy = clamp(ae.vocal, 0, 1.4);
+      ms.punch = clamp(ae.vocal * 0.92, 0, 1.4);
+    } else if (mode === 'multiband') {
+      ms.energy = clamp(Math.max(ae.kick, ae.guitar * 0.92, ae.snare * 0.92, ae.hihat * 0.85, ae.vocal * 0.8), 0, 1.4);
+      ms.punch = clamp(Math.max(ae.kick, ae.snare * 0.88), 0, 1.4);
+    } else {
+      ms.energy = clamp(Math.max(ae.kick, ae.instrumental * 0.9, ae.beat * 0.72), 0, 1.4);
+      ms.punch = clamp(ae.kick, 0, 1.4);
+    }
+    return ms;
+  }
+
+  _applyTheme(themeId) {
+    const nextTheme = COLOR_THEMES[themeId] || COLOR_THEMES.starlight;
+    if (themeId === 'auto' || themeId === 'disco') {
+      this._lastDynamicLutAt = -10;
+      const nowSec = typeof performance !== 'undefined' ? performance.now() * 0.001 : 0;
+      this._updateDynamicTheme(0.016, nowSec, false);
+    } else {
+      this.theme = nextTheme;
+      this.themeLuts = getThemeLuts(nextTheme);
+      this._syncConstellationThemeColors(nextTheme);
     }
     this.wordBitmapCache.clear();
     this.titleBitmapCache.clear();
@@ -841,16 +1435,30 @@ export class StarVisualizer {
       (next.wordFontSize !== undefined && next.wordFontSize !== this.settings.wordFontSize) ||
       (next.fontFamily !== undefined && next.fontFamily !== this.settings.fontFamily) ||
       (next.fontStyle !== undefined && next.fontStyle !== this.settings.fontStyle);
+    const wordStyleChanged =
+      fontChanged ||
+      (next.fontWeight !== undefined && next.fontWeight !== this.settings.fontWeight) ||
+      (next.fontCase !== undefined && next.fontCase !== this.settings.fontCase) ||
+      (next.fontLetterSpacing !== undefined && next.fontLetterSpacing !== this.settings.fontLetterSpacing) ||
+      (next.fontStrokeWidth !== undefined && next.fontStrokeWidth !== this.settings.fontStrokeWidth) ||
+      (next.fontStrokeColor !== undefined && next.fontStrokeColor !== this.settings.fontStrokeColor) ||
+      (next.fontGlowStrength !== undefined && next.fontGlowStrength !== this.settings.fontGlowStrength) ||
+      (next.fontCustomColors !== undefined && next.fontCustomColors !== this.settings.fontCustomColors) ||
+      (next.fontColor !== undefined && next.fontColor !== this.settings.fontColor) ||
+      (next.fontPastColor !== undefined && next.fontPastColor !== this.settings.fontPastColor) ||
+      (next.fontGlowColor !== undefined && next.fontGlowColor !== this.settings.fontGlowColor);
     const themeChanged =
       next.colorTheme !== undefined && next.colorTheme !== this.settings.colorTheme;
 
     this.settings = { ...this.settings, ...next };
     if (themeChanged) {
       this._applyTheme(this.settings.colorTheme);
-    } else if (fontChanged) {
+    } else if (wordStyleChanged) {
       this.wordBitmapCache.clear();
-      this.titleBitmapCache.clear();
-      this.miniLabelCache.clear();
+      if (fontChanged) {
+        this.titleBitmapCache.clear();
+        this.miniLabelCache.clear();
+      }
     }
   }
 
@@ -1076,26 +1684,130 @@ export class StarVisualizer {
     return bestIdx;
   }
 
+  _pruneSpriteMap(map, maxSize = 64) {
+    if (map.size >= maxSize) {
+      const oldestKey = map.keys().next().value;
+      if (oldestKey !== undefined) map.delete(oldestKey);
+    }
+  }
+
   _getGlowSprite(hex) {
     const key = hex || '#cfe4ff';
     const existing = this.starSprites.get(key);
     if (existing) return existing;
     if (typeof document === 'undefined') return null;
-
-    const size = 96;
-    const half = size / 2;
-    const off = document.createElement('canvas');
-    off.width = size;
-    off.height = size;
-    const octx = off.getContext('2d');
-    const grad = octx.createRadialGradient(half, half, 0, half, half, half);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    grad.addColorStop(0.16, fastHexRgba(key, 0.86));
-    grad.addColorStop(0.45, fastHexRgba(key, 0.30));
-    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    octx.fillStyle = grad;
-    octx.fillRect(0, 0, size, size);
+    this._pruneSpriteMap(this.starSprites, 72);
+    const off = this._createOpticalGlowCanvas(key, 128, false);
     this.starSprites.set(key, off);
+    return off;
+  }
+
+  _getBloomSprite(hex) {
+    const key = hex || '#cfe4ff';
+    const existing = this.bloomSprites.get(key);
+    if (existing) return existing;
+    if (typeof document === 'undefined') return null;
+    this._pruneSpriteMap(this.bloomSprites, 72);
+    const off = this._createOpticalGlowCanvas(key, 128, true);
+    this.bloomSprites.set(key, off);
+    return off;
+  }
+
+  _getFlareSprite(hex) {
+    const key = hex || '#cfe4ff';
+    const existing = this.flareSprites.get(key);
+    if (existing) return existing;
+    if (typeof document === 'undefined') return null;
+    this._pruneSpriteMap(this.flareSprites, 64);
+
+    const w = 256;
+    const h = 32;
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+
+    const hGrad = octx.createLinearGradient(0, 0, w, 0);
+    hGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    hGrad.addColorStop(0.18, fastHexRgba(key, 0.12));
+    hGrad.addColorStop(0.42, fastHexRgba(key, 0.50));
+    hGrad.addColorStop(0.5, 'rgba(246, 249, 255, 0.84)');
+    hGrad.addColorStop(0.58, fastHexRgba(key, 0.50));
+    hGrad.addColorStop(0.82, fastHexRgba(key, 0.12));
+    hGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    octx.fillStyle = hGrad;
+    octx.fillRect(0, 0, w, h);
+
+    // Vertically feather to a needle-sharp optical streak
+    octx.globalCompositeOperation = 'destination-in';
+    const vGrad = octx.createLinearGradient(0, 0, 0, h);
+    vGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vGrad.addColorStop(0.38, 'rgba(0, 0, 0, 0.52)');
+    vGrad.addColorStop(0.5, 'rgba(0, 0, 0, 1)');
+    vGrad.addColorStop(0.62, 'rgba(0, 0, 0, 0.52)');
+    vGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    octx.fillStyle = vGrad;
+    octx.fillRect(0, 0, w, h);
+    octx.globalCompositeOperation = 'source-over';
+
+    this.flareSprites.set(key, off);
+    return off;
+  }
+
+  _getGodraySprite(hex) {
+    const key = hex || '#cfe4ff';
+    const existing = this.godraySprites.get(key);
+    if (existing) return existing;
+    if (typeof document === 'undefined') return null;
+    this._pruneSpriteMap(this.godraySprites, 64);
+
+    const w = 256;
+    const h = 72;
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+
+    const cy = h * 0.5;
+    const rays = [
+      { ang: -0.07, halfH: 22, a0: 0.36 },
+      { ang: 0.0, halfH: 30, a0: 0.58 },
+      { ang: 0.065, halfH: 20, a0: 0.32 },
+    ];
+    for (let i = 0; i < rays.length; i++) {
+      const r = rays[i];
+      octx.save();
+      octx.translate(0, cy);
+      octx.rotate(r.ang);
+      const grad = octx.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0, fastHexRgba(key, r.a0));
+      grad.addColorStop(0.28, fastHexRgba(key, r.a0 * 0.45));
+      grad.addColorStop(0.7, fastHexRgba(key, r.a0 * 0.12));
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      octx.fillStyle = grad;
+      octx.beginPath();
+      octx.moveTo(0, -3);
+      octx.lineTo(w, -r.halfH);
+      octx.lineTo(w, r.halfH);
+      octx.lineTo(0, 3);
+      octx.closePath();
+      octx.fill();
+      octx.restore();
+    }
+
+    // Soft vertical edge vignette so shafts never clip against canvas bounds
+    octx.globalCompositeOperation = 'destination-in';
+    const mask = octx.createLinearGradient(0, 0, 0, h);
+    mask.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    mask.addColorStop(0.26, 'rgba(0, 0, 0, 0.85)');
+    mask.addColorStop(0.5, 'rgba(0, 0, 0, 1)');
+    mask.addColorStop(0.74, 'rgba(0, 0, 0, 0.85)');
+    mask.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    octx.fillStyle = mask;
+    octx.fillRect(0, 0, w, h);
+    octx.globalCompositeOperation = 'source-over';
+
+    this.godraySprites.set(key, off);
     return off;
   }
 
@@ -1107,6 +1819,302 @@ export class StarVisualizer {
     ctx.globalAlpha = alpha > 1 ? 1 : alpha;
     ctx.drawImage(sprite, x - radius, y - radius, d, d);
     ctx.globalAlpha = 1;
+  }
+
+  _drawBloomSprite(ctx, x, y, radius, color, alpha) {
+    if (alpha <= 0.004 || radius <= 0.4) return;
+    const sprite = this._getBloomSprite(color);
+    if (!sprite) return;
+    const d = radius * 2;
+    ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+    ctx.drawImage(sprite, x - radius, y - radius, d, d);
+    ctx.globalAlpha = 1;
+  }
+
+  _drawFlareSprite(ctx, x, y, halfW, halfH, color, alpha) {
+    if (alpha <= 0.006 || halfW <= 2) return;
+    const sprite = this._getFlareSprite(color);
+    if (!sprite) return;
+    ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+    ctx.drawImage(sprite, x - halfW, y - halfH, halfW * 2, halfH * 2);
+    ctx.globalAlpha = 1;
+  }
+
+  _drawTaperedSpikes(ctx, x, y, len, thick, colorStyle, diagonal) {
+    const drawDiamond = (l, t) => {
+      ctx.beginPath();
+      if (diagonal) {
+        const dl = l * 0.7071;
+        const dt = t * 0.7071;
+        ctx.moveTo(x - dl, y - dl);
+        ctx.lineTo(x, y - dt * 1.35);
+        ctx.lineTo(x + dl, y - dl);
+        ctx.lineTo(x + dt * 1.35, y);
+        ctx.lineTo(x + dl, y + dl);
+        ctx.lineTo(x, y + dt * 1.35);
+        ctx.lineTo(x - dl, y + dl);
+        ctx.lineTo(x - dt * 1.35, y);
+      } else {
+        ctx.moveTo(x - l, y);
+        ctx.lineTo(x - t, y - t);
+        ctx.lineTo(x, y - l);
+        ctx.lineTo(x + t, y - t);
+        ctx.lineTo(x + l, y);
+        ctx.lineTo(x + t, y + t);
+        ctx.lineTo(x, y + l);
+        ctx.lineTo(x - t, y + t);
+      }
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const prevAlpha = ctx.globalAlpha;
+    ctx.fillStyle = colorStyle;
+    // Soft outer optical diffraction sheath + fine inner core filament
+    ctx.globalAlpha = prevAlpha * 0.34;
+    drawDiamond(len * 1.06, thick * 1.45);
+    ctx.globalAlpha = prevAlpha * 0.82;
+    drawDiamond(len * 0.88, thick * 0.65);
+    ctx.globalAlpha = prevAlpha;
+  }
+
+  _getBloomStrength() {
+    if (!this.settings.showBloomGodrays) return 0;
+    return clamp(this.settings.bloomStrength ?? 1.0, 0, 2.0);
+  }
+
+  _drawVolumetricGodrays(ctx, heroSky, proj, fadeIn, dt, nowSec, frameState) {
+    const bloomAmt = this._getBloomStrength();
+    const fx = this.settings.effectsIntensity;
+    if (bloomAmt <= 0.02 || fx <= 0.08 || fadeIn <= 0.04 || !proj || proj.length === 0) return;
+
+    const hero = heroSky.constellation;
+    const activeStarIdx =
+      frameState.hasSyncedLyrics && frameState.activeWordIndex >= 0
+        ? hero.sequence[frameState.activeWordIndex % hero.sequence.length]
+        : -1;
+
+    let target = activeStarIdx >= 0 ? proj[activeStarIdx] : null;
+    if (!target || target.z <= 0.04) {
+      let bestScore = -Infinity;
+      for (let i = 0; i < proj.length; i++) {
+        const s = proj[i];
+        if (s.z <= 0.04) continue;
+        const score = (this.starGlow[i] || 0) * 2.5 + (4.5 - s.mag) * 0.45;
+        if (score > bestScore) {
+          bestScore = score;
+          target = s;
+        }
+      }
+    }
+    if (!target) return;
+
+    const anchor = this._godrayAnchor;
+    if (!anchor.hasPos) {
+      anchor.x = target.sx;
+      anchor.y = target.sy;
+      anchor.hasPos = true;
+    } else {
+      const k = expSmoothing(dt, 5.5);
+      anchor.x += (target.sx - anchor.x) * k;
+      anchor.y += (target.sy - anchor.y) * k;
+    }
+
+    const ax = anchor.x;
+    const ay = anchor.y;
+    const ms = this._musicState;
+    const punch = ms.isIsolated ? ms.punch : clamp(this.audioEnergy.kick, 0, 1.3);
+    const flow = ms.isIsolated ? ms.energy : clamp(this.audioEnergy.instrumental, 0, 1.3);
+    const fxScale = clamp(fx, 0.25, 1.5) * clamp(bloomAmt, 0.15, 2.0);
+    const rayCol = ms.accentHex || target.renderColor || this.theme.brand;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+
+    const auraR = (88 + punch * 48 + flow * 34) * clamp(bloomAmt, 0.3, 1.8) * clamp(fx, 0.35, 1.4);
+    this._drawBloomSprite(
+      ctx,
+      ax,
+      ay,
+      auraR,
+      rayCol,
+      clamp((0.09 + punch * 0.08 + flow * 0.05) * fadeIn * clamp(bloomAmt, 0.2, 1.7), 0, 0.34)
+    );
+
+    const sprite = this._getGodraySprite(ms.accentHex || this.theme.brand);
+    if (sprite) {
+      const minDim = Math.min(this.width, this.height);
+      const baseLen = minDim * (0.42 + clamp(bloomAmt, 0.2, 2.0) * 0.15 + punch * 0.10);
+      const baseAlpha = clamp((0.042 + flow * 0.038 + punch * 0.032) * fadeIn * fxScale, 0, 0.22);
+
+      for (let r = 0; r < 6; r++) {
+        const ang = r * (Math.PI / 3) + Math.sin(nowSec * (0.14 + r * 0.025) + r * 1.3) * 0.24 + nowSec * 0.03;
+        const len = baseLen * (0.78 + 0.28 * Math.sin(nowSec * 0.42 + r * 1.9));
+        const thickness = len * 0.28;
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.globalAlpha = baseAlpha * (0.65 + 0.35 * Math.cos(nowSec * 0.55 + r * 2.1));
+        ctx.drawImage(sprite, 0, -thickness * 0.5, len, thickness);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  _applyGlobalBloomAndGodrays(ctx, w, h, nowSec) {
+    const bloomAmt = this._getBloomStrength();
+    if (bloomAmt <= 0.02 || !this.canvas || typeof document === 'undefined') return;
+    if (typeof this.canvas.width !== 'number' || this.canvas.width < 4 || this.canvas.height < 4) return;
+
+    const aw = Math.max(32, Math.floor(w * 0.25));
+    const ah = Math.max(24, Math.floor(h * 0.25));
+    const bw = Math.max(16, Math.floor(w * 0.125));
+    const bh = Math.max(12, Math.floor(h * 0.125));
+
+    if (!this._bloomBufA) {
+      this._bloomBufA = document.createElement('canvas');
+      this._bloomBufCtxA = this._bloomBufA.getContext('2d');
+      this._bloomBufB = document.createElement('canvas');
+      this._bloomBufCtxB = this._bloomBufB.getContext('2d');
+    }
+    if (!this._bloomBufCtxA || !this._bloomBufCtxB) return;
+
+    if (this._bloomBufA.width !== aw || this._bloomBufA.height !== ah) {
+      this._bloomBufA.width = aw;
+      this._bloomBufA.height = ah;
+    }
+    if (this._bloomBufB.width !== bw || this._bloomBufB.height !== bh) {
+      this._bloomBufB.width = bw;
+      this._bloomBufB.height = bh;
+    }
+
+    const bctxA = this._bloomBufCtxA;
+    const bctxB = this._bloomBufCtxB;
+
+    // 1. Downsample rendered sky scene into 1/4 buffer
+    bctxA.globalCompositeOperation = 'source-over';
+    bctxA.globalAlpha = 1;
+    bctxA.clearRect(0, 0, aw, ah);
+    bctxA.drawImage(this.canvas, 0, 0, this.canvas.width, this.canvas.height, 0, 0, aw, ah);
+
+    // 2. Further downsample & 4-tap soften into 1/8 buffer (zero ctx.filter dependency, ultra-fast)
+    bctxB.globalCompositeOperation = 'source-over';
+    bctxB.clearRect(0, 0, bw, bh);
+    bctxB.globalAlpha = 0.55;
+    bctxB.drawImage(this._bloomBufA, 0, 0, aw, ah, 0, 0, bw, bh);
+    bctxB.globalCompositeOperation = 'lighter';
+    bctxB.globalAlpha = 0.22;
+    bctxB.drawImage(this._bloomBufA, 0, 0, aw, ah, -1.2, 0, bw, bh);
+    bctxB.drawImage(this._bloomBufA, 0, 0, aw, ah, 1.2, 0, bw, bh);
+    bctxB.drawImage(this._bloomBufA, 0, 0, aw, ah, 0, -1.2, bw, bh);
+    bctxB.drawImage(this._bloomBufA, 0, 0, aw, ah, 0, 1.2, bw, bh);
+    bctxB.globalCompositeOperation = 'source-over';
+    bctxB.globalAlpha = 1;
+
+    // 3. Global Radial Godrays from tracked focal point across every star, planet, Moon, & nebula
+    const focalX = this._godrayAnchor.hasPos ? this._godrayAnchor.x : w * 0.5;
+    const focalY = this._godrayAnchor.hasPos ? this._godrayAnchor.y : h * 0.46;
+    const ms = this._musicState;
+    const rayPulse = 1 + ms.energy * 0.22 + (this._discoDropFlash || 0) * 0.35;
+    const rayAlphaBase = clamp(0.11 * bloomAmt * rayPulse, 0, 0.32);
+
+    ctx.save();
+    ctx.setTransform(this.effectiveScale, 0, 0, this.effectiveScale, 0, 0);
+    ctx.globalCompositeOperation = 'screen';
+
+    for (let pass = 1; pass <= 5; pass++) {
+      const s = 1 + pass * 0.048 * clamp(bloomAmt, 0.35, 1.7);
+      const decay = 1 - pass * 0.14;
+      ctx.globalAlpha = rayAlphaBase * decay;
+      ctx.drawImage(
+        this._bloomBufB,
+        focalX - focalX * s,
+        focalY - focalY * s,
+        w * s,
+        h * s
+      );
+    }
+
+    // 4. Soft screen-blended global bloom (easy on the eyes, never clips harshly)
+    const tightBloomAlpha = clamp(0.22 * bloomAmt + (this._discoDropFlash || 0) * 0.10, 0, 0.52);
+    const wideBloomAlpha = clamp(0.18 * bloomAmt + ms.punch * 0.05 * bloomAmt, 0, 0.46);
+    ctx.globalAlpha = tightBloomAlpha;
+    ctx.drawImage(this._bloomBufA, 0, 0, w, h);
+    ctx.globalAlpha = wideBloomAlpha;
+    ctx.drawImage(this._bloomBufB, 0, 0, w, h);
+
+    if (ms.accentHex && ms.energy > 0.16 && ms.isIsolated) {
+      const tintAlpha = clamp(0.055 * ms.energy * clamp(bloomAmt, 0.25, 1.5), 0, 0.16);
+      if (tintAlpha > 0.005) {
+        ctx.fillStyle = fastHexRgba(ms.accentHex, tintAlpha);
+        ctx.fillRect(0, 0, w, h);
+      }
+    } else if (this._discoDropFlash > 0.08 && this.settings.colorTheme === 'disco') {
+      ctx.fillStyle = fastHexRgba(this.theme.brand, clamp(this._discoDropFlash * 0.08, 0, 0.12));
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  _drawChristmasEffects(ctx, dt, nowSec, w, h) {
+    if (this.settings.colorTheme !== 'christmas' || this.snowCount <= 0) return;
+
+    const ms = this._musicState;
+    const windBoost = 1 + ms.energy * 0.55;
+    const bloomAmt = this._getBloomStrength();
+
+    // Subtle winter aurora shimmer near top & festive red/green glow corners
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const topGlow = ctx.createLinearGradient(0, 0, 0, h * 0.34);
+    topGlow.addColorStop(0, `rgba(52, 211, 153, ${0.045 + ms.energy * 0.03})`);
+    topGlow.addColorStop(0.55, `rgba(255, 100, 116, ${0.025 + ms.punch * 0.02})`);
+    topGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = topGlow;
+    ctx.fillRect(0, 0, w, h * 0.34);
+
+    for (let i = 0; i < this.snowCount; i++) {
+      this.snowY[i] += this.snowSpeed[i] * dt * (0.85 + ms.energy * 0.35);
+      this.snowX[i] += Math.sin(nowSec * 0.65 + this.snowPhase[i]) * this.snowDrift[i] * dt * windBoost;
+      if (this.snowY[i] > 1.03) {
+        this.snowY[i] = -0.03;
+        this.snowX[i] = (this.snowX[i] + 0.37) % 1;
+      }
+      if (this.snowX[i] < -0.03) this.snowX[i] += 1.06;
+      else if (this.snowX[i] > 1.03) this.snowX[i] -= 1.06;
+
+      const sx = this.snowX[i] * w;
+      const sy = this.snowY[i] * h;
+      const layer = this.snowLayer[i];
+      const sprite = this._getSnowflakeSprite(this.snowTint[i]);
+      if (!sprite) continue;
+      const rad = this.snowSize[i] * (1 + bloomAmt * 0.12);
+      const alpha = (0.30 + layer * 0.18) * (0.8 + 0.2 * Math.sin(nowSec * 1.4 + this.snowPhase[i]));
+      ctx.globalAlpha = clamp(alpha, 0.15, 0.78);
+      ctx.drawImage(sprite, sx - rad, sy - rad, rad * 2, rad * 2);
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  _drawEyeComfortVignette(ctx, w, h) {
+    if (this._vignetteW !== w || this._vignetteH !== h || !this._vignetteGrad) {
+      this._vignetteW = w;
+      this._vignetteH = h;
+      const rOuter = Math.hypot(w * 0.5, h * 0.5);
+      const g = ctx.createRadialGradient(w * 0.5, h * 0.48, rOuter * 0.52, w * 0.5, h * 0.48, rOuter * 1.02);
+      g.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      g.addColorStop(0.74, 'rgba(0, 0, 0, 0.10)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0.34)');
+      this._vignetteGrad = g;
+    }
+    ctx.fillStyle = this._vignetteGrad;
+    ctx.fillRect(0, 0, w, h);
   }
 
   _projectSkyConstellation(sky, m, cx, cy, domeRadius) {
@@ -1200,10 +2208,6 @@ export class StarVisualizer {
     const h = this.height;
     const simDt = dt < 0.05 ? dt : 0.05;
 
-    // 1. Sky void background (pure pitch-black or dark theme void)
-    ctx.fillStyle = this.theme.bg;
-    ctx.fillRect(0, 0, w, h);
-
     this.bottomClearY = frameState.bottomClearY;
     const react = clamp(this.settings.audioReactivity ?? 1.0, 0, 2);
     const rawAudio = frameState.audio || { bass: 0, mid: 0, treble: 0, rms: 0, beat: 0, kick: 0, instrumental: 0 };
@@ -1213,6 +2217,11 @@ export class StarVisualizer {
     this.audioEnergy.treble += (rawAudio.treble * react - this.audioEnergy.treble) * aLerp;
     this.audioEnergy.rms += (rawAudio.rms * react - this.audioEnergy.rms) * aLerp;
     this.audioEnergy.beat += (rawAudio.beat * react - this.audioEnergy.beat) * expSmoothing(dt, 24);
+    this.audioEnergy.guitar += ((rawAudio.guitar || 0) * react - this.audioEnergy.guitar) * expSmoothing(dt, 20);
+    this.audioEnergy.snare += ((rawAudio.snare || 0) * react - this.audioEnergy.snare) * expSmoothing(dt, 28);
+    this.audioEnergy.hihat += ((rawAudio.hihat || 0) * react - this.audioEnergy.hihat) * expSmoothing(dt, 30);
+    this.audioEnergy.vocal += (Math.min(1.5, (rawAudio.vocal || 0) * 2.0) * react - this.audioEnergy.vocal) * expSmoothing(dt, 16);
+    this.audioEnergy.drop += ((rawAudio.drop || 0) * react - this.audioEnergy.drop) * expSmoothing(dt, 32);
 
     const kickTarget = (rawAudio.kick !== undefined ? rawAudio.kick : rawAudio.beat) * react;
     const instTarget =
@@ -1224,9 +2233,17 @@ export class StarVisualizer {
     this.audioEnergy.kick += (kickTarget - this.audioEnergy.kick) * kickLerp;
     this.audioEnergy.instrumental += (instTarget - this.audioEnergy.instrumental) * instLerp;
 
-    const clampedKick = clamp(kickTarget, 0, 1.4);
-    const kickImpulse = clamp(clampedKick - this.prevKickRaw, 0, 1);
-    this.prevKickRaw = this.prevKickRaw * 0.45 + clampedKick * 0.55;
+    this._updateDynamicTheme(dt, nowSec, Boolean(frameState.isPlaying));
+    const musicState = this._computeMusicState();
+
+    // 1. Sky void background (pure pitch-black or dark theme void)
+    ctx.fillStyle = this.theme.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    const punchSource = musicState.isIsolated ? musicState.punch : kickTarget;
+    const clampedPunch = clamp(punchSource, 0, 1.4);
+    const kickImpulse = clamp(clampedPunch - this.prevKickRaw, 0, 1);
+    this.prevKickRaw = this.prevKickRaw * 0.45 + clampedPunch * 0.55;
     if (kickImpulse > 0.14 && !this.isDragging) {
       this.kickBobVel += kickImpulse * 42;
       this.kickZoomPulse = Math.max(this.kickZoomPulse, kickImpulse * 0.85);
@@ -1255,7 +2272,7 @@ export class StarVisualizer {
     this.lastDomeRadius = domeRadius;
 
     if (
-      Math.max(this.audioEnergy.kick, this.audioEnergy.beat * 0.85) > 0.65 &&
+      musicState.punch > 0.65 &&
       nowSec - this.lastBeatShootingStarAt > 3.2 &&
       this.settings.effectsIntensity > 0.2
     ) {
@@ -1341,6 +2358,9 @@ export class StarVisualizer {
     }
 
     // 6. Active & transitioning hero constellations + bridge stars
+    let titleHero = null;
+    let titleAlpha = 0;
+    let wordBubbleAlpha = 0;
     if (this.transition) {
       const fromSky = this.skyConstellations[this.transition.fromIndex];
       const toSky = this.skyConstellations[this.transition.toIndex];
@@ -1362,15 +2382,16 @@ export class StarVisualizer {
       const bridgeProj = this._projectBridgeStars(this.transition, m, cx, cy, domeRadius);
       this._updateTransitionIgnition(dt, nowSec, outProj, bridgeProj, toSky.constellation, inProj, cx, cy, frameState);
       this._drawBridgeConstellation(ctx, this.transition, outProj, bridgeProj, inProj, outAlpha, inAlpha, nowSec);
+      this._drawVolumetricGodrays(ctx, toSky, inProj, Math.max(inAlpha, 0.25), dt, nowSec, frameState);
       this._drawHeroConstellation(ctx, toSky, inProj, Math.max(inAlpha, 0.25), nowSec, frameState);
       if (this.comets.length > 0) this._drawComets(ctx, dt);
       if (this.embers.length > 0) this._drawEmbers(ctx, dt);
       if (this.ripples.length > 0) this._drawRipples(ctx, dt);
-      if (this.wordBubbles.size > 0) this._drawWordBubbles(ctx, dt, Math.max(inAlpha, 0.88), frameState);
 
+      wordBubbleAlpha = Math.max(inAlpha, 0.88);
       if (this.showLabels && inAlpha > 0.28) {
-        const labelY = cy + minDim * 0.30 * clamp(this.currentZoom, 0.65, 1.28) + 34;
-        this._drawConstellationTitle(ctx, toSky.constellation, cx, labelY, inAlpha, cy, minDim, frameState.bottomClearY);
+        titleHero = toSky.constellation;
+        titleAlpha = inAlpha;
       }
     } else {
       const heroSky = this.skyConstellations[this.heroIndex];
@@ -1381,22 +2402,36 @@ export class StarVisualizer {
       this._updateLyricIgnition(dt, nowSec, heroSky.constellation, projected, cx, cy, frameState);
       if (heroZ > -0.14) {
         const heroLimb = clamp((heroZ + 0.12) * 1.45, 0, 1);
+        this._drawVolumetricGodrays(ctx, heroSky, projected, heroLimb, dt, nowSec, frameState);
         this._drawHeroConstellation(ctx, heroSky, projected, heroLimb, nowSec, frameState);
       }
       if (this.comets.length > 0) this._drawComets(ctx, dt);
       if (this.embers.length > 0) this._drawEmbers(ctx, dt);
       if (this.ripples.length > 0) this._drawRipples(ctx, dt);
-      if (this.wordBubbles.size > 0) this._drawWordBubbles(ctx, dt, heroZ > 0.05 ? 1 : 0, frameState);
 
+      wordBubbleAlpha = heroZ > 0.05 ? 1 : 0;
       if (this.showLabels) {
         const titleConst = this.settings.freeExplore
           ? this.skyConstellations[this.getNearestConstellationIndex()].constellation
           : heroSky.constellation;
         if (this.settings.freeExplore || heroZ > 0.25) {
-          const labelY = cy + minDim * 0.30 * clamp(this.currentZoom, 0.65, 1.28) + 34;
-          this._drawConstellationTitle(ctx, titleConst, cx, labelY, 1, cy, minDim, frameState.bottomClearY);
+          titleHero = titleConst;
+          titleAlpha = 1;
         }
       }
+    }
+
+    // 6b. Christmas snowfall & global post-process Bloom & Radial Godrays (before crisp typography)
+    this._drawChristmasEffects(ctx, dt, nowSec, w, h);
+    this._applyGlobalBloomAndGodrays(ctx, w, h, nowSec);
+    this._drawEyeComfortVignette(ctx, w, h);
+
+    if (this.wordBubbles.size > 0) {
+      this._drawWordBubbles(ctx, dt, wordBubbleAlpha, frameState);
+    }
+    if (titleHero) {
+      const labelY = cy + minDim * 0.30 * clamp(this.currentZoom, 0.65, 1.28) + 34;
+      this._drawConstellationTitle(ctx, titleHero, cx, labelY, titleAlpha, cy, minDim, frameState.bottomClearY);
     }
 
     // 7. Subtle Hover Star Inspector reticle
@@ -1463,9 +2498,13 @@ export class StarVisualizer {
 
   _drawSphereBackgroundStars(ctx, nowSec, cx, cy, domeRadius, m) {
     const bright = this.settings.starBrightness;
-    const trebleBoost = 1 + clamp(this.audioEnergy.instrumental * 0.32 + this.audioEnergy.treble * 0.22, 0, 0.72);
-    const bassBoost = 1 + clamp(this.audioEnergy.kick * 0.28 + this.audioEnergy.bass * 0.08, 0, 0.42);
-    const alphaMult = (0.55 + bright * 0.42) * trebleBoost;
+    const ms = this._musicState;
+    const bloomAmt = this._getBloomStrength();
+    const sparkleEnergy = ms.isIsolated ? ms.energy : ms.isMultiband ? this.audioEnergy.hihat : this.audioEnergy.treble;
+    const bodyEnergy = ms.isIsolated ? ms.punch : ms.isMultiband ? this.audioEnergy.kick : this.audioEnergy.kick;
+    const trebleBoost = 1 + clamp(this.audioEnergy.instrumental * 0.24 + sparkleEnergy * 0.28, 0, 0.72);
+    const bassBoost = 1 + clamp(bodyEnergy * 0.28 + this.audioEnergy.bass * 0.06, 0, 0.42);
+    const alphaMult = (0.55 + bright * 0.40) * trebleBoost;
     const sizeMult = (0.85 + bright * 0.15) * bassBoost;
 
     const m00 = m[0], m01 = m[1], m02 = m[2];
@@ -1474,6 +2513,62 @@ export class StarVisualizer {
 
     const w = this.width + 8;
     const h = this.height + 8;
+
+    // Luminous Milky Way dust clouds & Great Rift dark dust wisps behind background starfield
+    if (this.mwCloudCount > 0 && (bloomAmt > 0.02 || this.settings.effectsIntensity > 0.1)) {
+      const mwGlow = bloomAmt > 0.02 ? clamp(0.45 + bloomAmt * 0.55, 0.35, 1.55) : 0.35;
+      const mwBoost = (0.70 + bright * 0.32) * mwGlow * (1 + clamp(ms.energy * 0.22, 0, 0.35));
+      const palette = this.theme.palette;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < this.mwCloudCount; i++) {
+        const dx = this.mwCloudDirX[i];
+        const dy = this.mwCloudDirY[i];
+        const dz = this.mwCloudDirZ[i];
+        const vz = m20 * dx + m21 * dy + m22 * dz;
+        if (vz <= -0.1) continue;
+        const k = domeRadius / (1 + (vz < 1.22 ? (1 - vz) * 0.28 : -0.0616));
+        const sx = cx + (m00 * dx + m01 * dy + m02 * dz) * k;
+        const sy = cy + (m10 * dx + m11 * dy + m12 * dz) * k;
+        const rad = domeRadius * this.mwCloudSize[i];
+        if (sx + rad < 0 || sx - rad > w || sy + rad < 0 || sy - rad > h) continue;
+        const limb = clamp((vz + 0.1) * 1.4, 0, 1);
+        const cloudTint = (ms.isMultiband && this.audioEnergy.bass > 0.32 && i % 3 === 0)
+          ? '#ff6b7a'
+          : (ms.isIsolated && ms.accentHex && i % 2 === 0 ? ms.accentHex : (palette[this.mwCloudColorIdx[i]] || this.theme.brand));
+        this._drawBloomSprite(
+          ctx,
+          sx,
+          sy,
+          rad,
+          cloudTint,
+          clamp(this.mwCloudAlpha[i] * limb * mwBoost, 0, 0.20)
+        );
+      }
+      ctx.restore();
+
+      // Dark Great Rift dust lanes across galactic equator for realistic Milky Way depth
+      if (this.mwRiftCount > 0) {
+        for (let i = 0; i < this.mwRiftCount; i++) {
+          const dx = this.mwRiftDirX[i];
+          const dy = this.mwRiftDirY[i];
+          const dz = this.mwRiftDirZ[i];
+          const vz = m20 * dx + m21 * dy + m22 * dz;
+          if (vz <= -0.05) continue;
+          const k = domeRadius / (1 + (vz < 1.22 ? (1 - vz) * 0.28 : -0.0616));
+          const sx = cx + (m00 * dx + m01 * dy + m02 * dz) * k;
+          const sy = cy + (m10 * dx + m11 * dy + m12 * dz) * k;
+          const rad = domeRadius * this.mwRiftSize[i];
+          if (sx + rad < 0 || sx - rad > w || sy + rad < 0 || sy - rad > h) continue;
+          const limb = clamp((vz + 0.05) * 1.5, 0, 1);
+          ctx.fillStyle = BLACK_RGBA[alphaIdx(0.24 * limb)];
+          ctx.beginPath();
+          ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
     const dirX = this.bgDirX;
     const dirY = this.bgDirY;
     const dirZ = this.bgDirZ;
@@ -1485,6 +2580,10 @@ export class StarVisualizer {
     const buckets = this.bgBuckets;
     const counts = this.bgBucketCounts;
     counts.fill(0);
+
+    const hihatTint = (ms.isMultiband && this.audioEnergy.hihat > 0.28)
+      ? '#5eead4'
+      : (ms.isIsolated ? ms.accentHex : null);
 
     for (let i = 0, n = this.bgCount; i < n; i++) {
       const dx = dirX[i], dy = dirY[i], dz = dirZ[i];
@@ -1504,9 +2603,20 @@ export class StarVisualizer {
 
       const r = sizes[i] * sizeMult;
       const cIdx = cIdxs[i];
+      const starTint = hihatTint && i % 4 === 0 ? hihatTint : this.theme.palette[cIdx];
 
-      if (r > 1.38) {
-        this._drawStarSprite(ctx, sx, sy, r * 2.9, this.theme.palette[cIdx], alpha * 0.52);
+      if (r > 1.28) {
+        this._drawStarSprite(ctx, sx, sy, r * 3.0, starTint, alpha * 0.50);
+      }
+      if (bloomAmt > 0.04 && r > 0.85) {
+        this._drawBloomSprite(
+          ctx,
+          sx,
+          sy,
+          r * (3.6 + bloomAmt * 1.4),
+          starTint,
+          clamp(alpha * 0.16 * bloomAmt, 0, 0.38)
+        );
       }
 
       const band = alpha < 0.32 ? 0 : alpha < 0.58 ? 1 : alpha < 0.82 ? 2 : 3;
@@ -1617,16 +2727,38 @@ export class StarVisualizer {
       let visibleCount = 0;
       const cObj = sky.constellation;
 
+      const bloomAmt = this._getBloomStrength();
       for (let si = 0; si < proj.length; si++) {
         const s = proj[si];
         if (s.z <= 0.01) continue;
         const starLimb = (s.z > 0.41 ? 1 : (s.z - 0.01) * 2.5) * limbFade;
         const twinkle = 0.76 + 0.24 * Math.sin(nowSec * 1.4 + si * 1.7);
         const r = this._computeStarRadius(s.mag, false, bright);
-        const alpha = clamp(0.36 * twinkle * starLimb * starBrightMult, 0, 0.92);
+        const alpha = clamp(0.36 * twinkle * starLimb * starBrightMult, 0, 0.90);
 
-        if (starLimb > 0.38 && r > 1.2) {
-          this._drawStarSprite(ctx, s.sx, s.sy, r * 3.1, s.renderColor, alpha * 0.42);
+        if (starLimb > 0.25 && (r > 1.05 || s.mag < 2.4)) {
+          this._drawStarSprite(ctx, s.sx, s.sy, r * 3.3, s.renderColor, alpha * 0.46);
+          if (bloomAmt > 0.04) {
+            this._drawBloomSprite(
+              ctx,
+              s.sx,
+              s.sy,
+              r * (4.4 + bloomAmt * 1.6),
+              s.renderColor,
+              clamp(alpha * 0.20 * bloomAmt, 0, 0.42)
+            );
+            if (s.mag < 1.25 && this.settings.effectsIntensity > 0.15) {
+              this._drawTaperedSpikes(
+                ctx,
+                s.sx,
+                s.sy,
+                r * (4.4 + bloomAmt * 0.8),
+                Math.max(0.65, r * 0.40),
+                WHITE_RGBA[alphaIdx(clamp(alpha * 0.65, 0, 0.78))],
+                false
+              );
+            }
+          }
         }
 
         const cIdx = s.colorIdx;
@@ -1671,7 +2803,8 @@ export class StarVisualizer {
     }
 
     // Flush all ambient constellation lines in <= 3 stroke calls total
-    const ambPulse = 1 + clamp(this.audioEnergy.instrumental * 0.28 + this.audioEnergy.kick * 0.14, 0, 0.45);
+    const ms = this._musicState;
+    const ambPulse = 1 + clamp((ms.isIsolated ? ms.energy * 0.34 : this.audioEnergy.instrumental * 0.26 + this.audioEnergy.kick * 0.14), 0, 0.48);
     const bandAlphas = [
       0.022 * lineMult * ambPulse,
       0.052 * lineMult * ambPulse,
@@ -1727,6 +2860,7 @@ export class StarVisualizer {
   _drawSingleAmbientConstellation(ctx, sky, proj, limbFade, nowSec) {
     const bright = this.settings.starBrightness;
     const lineMult = this.settings.lineOpacity;
+    const bloomAmt = this._getBloomStrength();
     const edgesFlat = sky.edgesFlat;
 
     ctx.strokeStyle = this.themeLuts.ambLine[alphaIdx(clamp(0.09 * limbFade * lineMult, 0, 0.6))];
@@ -1747,10 +2881,13 @@ export class StarVisualizer {
       const starLimb = clamp((s.z - 0.01) * 2.5, 0, 1) * limbFade;
       const twinkle = 0.76 + 0.24 * Math.sin(nowSec * 1.4 + i * 1.7);
       const r = this._computeStarRadius(s.mag, false, bright);
-      const alpha = clamp(0.36 * twinkle * starLimb * (0.6 + bright * 0.36), 0, 0.92);
+      const alpha = clamp(0.36 * twinkle * starLimb * (0.6 + bright * 0.36), 0, 0.90);
 
-      if (r > 1.15) {
+      if (r > 1.0) {
         this._drawStarSprite(ctx, s.sx, s.sy, r * 3.1, s.renderColor, alpha * 0.45);
+        if (bloomAmt > 0.04) {
+          this._drawBloomSprite(ctx, s.sx, s.sy, r * (4.4 + bloomAmt * 1.5), s.renderColor, clamp(alpha * 0.20 * bloomAmt, 0, 0.40));
+        }
       }
       ctx.globalAlpha = alpha;
       ctx.fillStyle = s.renderColor;
@@ -1805,6 +2942,185 @@ export class StarVisualizer {
     return clamp(1.75 * fluxScale, 0.65, 5.0);
   }
 
+  _getDeepSkyBitmap(obj) {
+    if (typeof document === 'undefined') return null;
+    const key = obj.id;
+    const cached = this.dsoBitmapCache.get(key);
+    if (cached) return cached;
+
+    const size = 192;
+    const half = size * 0.5;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    let seed = hashString32(obj.id || obj.name || 'dso');
+    const rand = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    const col = obj.color || '#cfe4ff';
+    if (obj.kind === 'Galaxy' || obj.kind === 'Satellite Galaxy') {
+      // Soft galactic halo + warm golden core bulge
+      const halo = octx.createRadialGradient(half, half, 0, half, half, half * 0.94);
+      halo.addColorStop(0, 'rgba(255, 248, 232, 0.88)');
+      halo.addColorStop(0.13, 'rgba(255, 218, 166, 0.58)');
+      halo.addColorStop(0.36, fastHexRgba(col, 0.24));
+      halo.addColorStop(0.70, fastHexRgba(col, 0.08));
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      octx.fillStyle = halo;
+      octx.fillRect(0, 0, size, size);
+
+      // Two-arm logarithmic spiral arms + OB associations + pink H-II star-forming knots
+      octx.globalCompositeOperation = 'lighter';
+      for (let arm = 0; arm < 2; arm++) {
+        const armBase = arm * Math.PI;
+        for (let step = 4; step < 52; step++) {
+          const t = step / 52;
+          const r = 5 + t * (half * 0.80);
+          const theta = armBase + t * 3.15 + (rand() - 0.5) * 0.24;
+          const px = half + Math.cos(theta) * r;
+          const py = half + Math.sin(theta) * r;
+          const knotR = 3.8 + (1 - t) * 5.6;
+          const kg = octx.createRadialGradient(px, py, 0, px, py, knotR);
+          const knotTint = step % 7 === 0 ? '#ffa8c4' : (step % 4 === 0 ? '#a8d0ff' : col);
+          kg.addColorStop(0, fastHexRgba(knotTint, (1 - t * 0.62) * 0.24));
+          kg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          octx.fillStyle = kg;
+          octx.beginPath();
+          octx.arc(px, py, knotR, 0, Math.PI * 2);
+          octx.fill();
+        }
+      }
+      octx.globalCompositeOperation = 'source-over';
+
+      // Dark dust-absorption lanes along inner spiral edge for realistic depth
+      for (let arm = 0; arm < 2; arm++) {
+        const armBase = arm * Math.PI - 0.14;
+        for (let step = 5; step < 34; step++) {
+          const t = step / 34;
+          const r = 7 + t * (half * 0.68);
+          const theta = armBase + t * 2.95 + (rand() - 0.5) * 0.14;
+          const px = half + Math.cos(theta) * r;
+          const py = half + Math.sin(theta) * r;
+          const dr = 2.6 + (1 - t) * 3.2;
+          octx.fillStyle = `rgba(3, 5, 10, ${(0.36 * (1 - t * 0.5)).toFixed(2)})`;
+          octx.beginPath();
+          octx.arc(px, py, dr, 0, Math.PI * 2);
+          octx.fill();
+        }
+      }
+    } else if (obj.kind === 'Planetary Nebula') {
+      // Bipolar ionized outer lobes + double-shell bubble + central white dwarf
+      octx.globalCompositeOperation = 'screen';
+      for (let lobe = -1; lobe <= 1; lobe += 2) {
+        const lg = octx.createRadialGradient(half + lobe * half * 0.22, half, 0, half + lobe * half * 0.22, half, half * 0.65);
+        lg.addColorStop(0, fastHexRgba(col, 0.22));
+        lg.addColorStop(0.65, 'rgba(255, 152, 174, 0.10)');
+        lg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        octx.fillStyle = lg;
+        octx.beginPath();
+        octx.arc(half + lobe * half * 0.22, half, half * 0.65, 0, Math.PI * 2);
+        octx.fill();
+      }
+      octx.globalCompositeOperation = 'source-over';
+
+      const coreGlow = octx.createRadialGradient(half, half, 0, half, half, half * 0.88);
+      coreGlow.addColorStop(0, 'rgba(244, 248, 255, 0.80)');
+      coreGlow.addColorStop(0.08, fastHexRgba(col, 0.34));
+      coreGlow.addColorStop(0.36, fastHexRgba(col, 0.14));
+      coreGlow.addColorStop(0.55, fastHexRgba(col, 0.48));
+      coreGlow.addColorStop(0.70, 'rgba(255, 165, 138, 0.26)');
+      coreGlow.addColorStop(0.86, fastHexRgba(col, 0.06));
+      coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      octx.fillStyle = coreGlow;
+      octx.fillRect(0, 0, size, size);
+
+      octx.strokeStyle = fastHexRgba(col, 0.48);
+      octx.lineWidth = 1.6;
+      octx.beginPath();
+      octx.arc(half, half, half * 0.48, 0, Math.PI * 2);
+      octx.stroke();
+      octx.fillStyle = '#f4f7ff';
+      octx.beginPath();
+      octx.arc(half, half, 1.9, 0, Math.PI * 2);
+      octx.fill();
+    } else if (obj.kind === 'Nebula' || obj.kind === 'Supernova Remnant') {
+      // Multi-layered Hubble-palette emission clouds + dark Bok dust pillars + filaments
+      octx.globalCompositeOperation = 'lighter';
+      for (let lobe = 0; lobe < 11; lobe++) {
+        const ang = (lobe / 11) * Math.PI * 2 + rand() * 0.55;
+        const dist = lobe === 0 ? 0 : (0.12 + rand() * 0.30) * half;
+        const lx = half + Math.cos(ang) * dist;
+        const ly = half + Math.sin(ang) * dist;
+        const lr = (0.30 + rand() * 0.36) * half;
+        const tint = lobe % 3 === 0 ? '#9cd4ff' : lobe % 3 === 1 ? col : '#ffb2c8';
+        const g = octx.createRadialGradient(lx, ly, 0, lx, ly, lr);
+        g.addColorStop(0, fastHexRgba(tint, lobe === 0 ? 0.36 : 0.22));
+        g.addColorStop(0.48, fastHexRgba(tint, 0.10));
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        octx.fillStyle = g;
+        octx.beginPath();
+        octx.arc(lx, ly, lr, 0, Math.PI * 2);
+        octx.fill();
+      }
+      octx.globalCompositeOperation = 'source-over';
+
+      // Dark cosmic dust pillars silhouetted against glowing nebula gas
+      for (let d = 0; d < 6; d++) {
+        const ang = rand() * Math.PI * 2;
+        const dist = (0.10 + rand() * 0.34) * half;
+        const dx = half + Math.cos(ang) * dist;
+        const dy = half + Math.sin(ang) * dist;
+        const dr = 5 + rand() * 8;
+        octx.fillStyle = 'rgba(3, 4, 8, 0.42)';
+        octx.beginPath();
+        octx.ellipse(dx, dy, dr * 1.4, dr * 0.65, ang, 0, Math.PI * 2);
+        octx.fill();
+      }
+
+      // Embedded young OB star pinpoints inside the nebula core
+      for (let s = 0; s < 18; s++) {
+        const a = rand() * Math.PI * 2;
+        const d = Math.pow(rand(), 1.35) * half * 0.52;
+        const sr = 0.65 + rand() * 1.15;
+        octx.fillStyle = s % 3 === 0 ? '#f4f7ff' : col;
+        octx.globalAlpha = 0.52 + rand() * 0.42;
+        octx.beginPath();
+        octx.arc(half + Math.cos(a) * d, half + Math.sin(a) * d, sr, 0, Math.PI * 2);
+        octx.fill();
+      }
+      octx.globalAlpha = 1;
+    } else {
+      // Rich open/globular cluster: King-profile glow + 80 spectral pinpoint stars
+      const haze = octx.createRadialGradient(half, half, 0, half, half, half * 0.88);
+      haze.addColorStop(0, fastHexRgba(col, obj.id === 'M45' ? 0.34 : 0.28));
+      haze.addColorStop(0.28, 'rgba(255, 240, 214, 0.16)');
+      haze.addColorStop(0.58, fastHexRgba(col, 0.08));
+      haze.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      octx.fillStyle = haze;
+      octx.fillRect(0, 0, size, size);
+
+      for (let s = 0; s < 80; s++) {
+        const a = rand() * Math.PI * 2;
+        const d = Math.pow(rand(), 1.65) * half * 0.78;
+        const sx = half + Math.cos(a) * d;
+        const sy = half + Math.sin(a) * d;
+        const sr = 0.45 + Math.pow(rand(), 2.4) * 1.65;
+        octx.fillStyle = sr > 1.35 ? '#f4f7ff' : (s % 7 === 0 ? '#ffd8a8' : col);
+        octx.globalAlpha = 0.38 + rand() * 0.54;
+        octx.beginPath();
+        octx.arc(sx, sy, sr, 0, Math.PI * 2);
+        octx.fill();
+      }
+      octx.globalAlpha = 1;
+    }
+
+    this.dsoBitmapCache.set(key, off);
+    return off;
+  }
+
   _drawDeepSkyObjects(ctx, m, cx, cy, domeRadius, nowSec) {
     const bright = clamp(this.settings.starBrightness, 0.4, 2.0);
     const zoomBoost = clamp(this.currentZoom, 0.65, 2.0);
@@ -1812,6 +3128,7 @@ export class StarVisualizer {
     const m10 = m[3], m11 = m[4], m12 = m[5];
     const m20 = m[6], m21 = m[7], m22 = m[8];
     const minDim = Math.min(this.width, this.height);
+    const bloomAmt = this._getBloomStrength();
 
     for (let i = 0; i < this.skyDeepSky.length; i++) {
       const obj = this.skyDeepSky[i];
@@ -1821,54 +3138,42 @@ export class StarVisualizer {
 
       const k = domeRadius / (1 + (vz < 1.22 ? (1 - vz) * 0.28 : -0.0616));
       const sx = cx + (m00 * d[0] + m01 * d[1] + m02 * d[2]) * k;
-      if (sx < -40 || sx > this.width + 40) continue;
+      if (sx < -60 || sx > this.width + 60) continue;
       const sy = cy + (m10 * d[0] + m11 * d[1] + m12 * d[2]) * k;
-      if (sy < -40 || sy > this.height + 40) continue;
+      if (sy < -60 || sy > this.height + 60) continue;
 
       const limbFade = clamp((vz - 0.04) * 2.2, 0, 1);
       const pulse = 0.92 + 0.08 * Math.sin(nowSec * 0.9 + i * 1.4);
       let radius;
       if (this.settings.proportionalSizes) {
         const truePx = domeRadius * (((obj.angularDeg || 0.5) * Math.PI) / 180) * 0.5;
-        radius = clamp(Math.pow(Math.max(0.5, truePx), 0.78) * 1.45, 5.5, minDim * 0.24);
+        radius = clamp(Math.pow(Math.max(0.5, truePx), 0.78) * 1.45, 7, minDim * 0.24);
       } else {
-        radius = obj.size * 15 * zoomBoost * (0.85 + bright * 0.15);
+        radius = obj.size * 18 * zoomBoost * (0.85 + bright * 0.15);
       }
 
-      if (obj.kind === 'Galaxy' || obj.kind === 'Satellite Galaxy') {
+      const bmp = this._getDeepSkyBitmap(obj);
+      if (bmp) {
         ctx.save();
         ctx.translate(sx, sy);
-        ctx.rotate(obj.angle || 0.4);
-        ctx.scale(1.45, 0.62);
-        this._drawStarSprite(ctx, 0, 0, radius, obj.color, 0.36 * limbFade * pulse);
+        if (obj.kind === 'Galaxy' || obj.kind === 'Satellite Galaxy') {
+          ctx.rotate(obj.angle || 0.4);
+          ctx.scale(1.52, 0.62);
+        }
+        ctx.globalCompositeOperation = bloomAmt > 0.05 ? 'screen' : 'source-over';
+        ctx.globalAlpha = clamp(0.76 * limbFade * pulse, 0, 0.92);
+        ctx.drawImage(bmp, -radius, -radius, radius * 2, radius * 2);
+        if (bloomAmt > 0.04) {
+          this._drawBloomSprite(
+            ctx,
+            0,
+            0,
+            radius * (1.2 + bloomAmt * 0.45),
+            obj.color,
+            clamp(0.20 * bloomAmt * limbFade * pulse, 0, 0.44)
+          );
+        }
         ctx.restore();
-      } else if (obj.kind === 'Nebula' || obj.kind === 'Supernova Remnant' || obj.kind === 'Planetary Nebula') {
-        const isRing = obj.kind === 'Planetary Nebula';
-        this._drawStarSprite(ctx, sx, sy, radius * 1.15, obj.color, (isRing ? 0.24 : 0.34) * limbFade * pulse);
-        if (isRing) {
-          ctx.strokeStyle = fastHexRgba(obj.color, 0.32 * limbFade);
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.arc(sx, sy, radius * 0.46, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      } else {
-        const cr = radius * 0.65;
-        ctx.strokeStyle = fastHexRgba(obj.color, 0.24 * limbFade);
-        ctx.setLineDash([2, 3]);
-        ctx.lineWidth = 0.85;
-        ctx.beginPath();
-        ctx.arc(sx, sy, cr, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.fillStyle = obj.color;
-        ctx.globalAlpha = 0.48 * limbFade * pulse;
-        for (let kIdx = 0; kIdx < 6; kIdx++) {
-          const ang = kIdx * 1.05 + i;
-          const dist = cr * (0.22 + (kIdx % 3) * 0.22);
-          ctx.fillRect(sx + Math.cos(ang) * dist - 0.9, sy + Math.sin(ang) * dist - 0.9, 1.8, 1.8);
-        }
         ctx.globalAlpha = 1;
       }
 
@@ -1902,7 +3207,7 @@ export class StarVisualizer {
       return this.moonCache;
     }
 
-    const auraR = Math.ceil(rPx * 3.8) + 2;
+    const auraR = Math.ceil(rPx * 4.2) + 2;
     const size = auraR * 2;
     const off = this.moonCache.canvas || document.createElement('canvas');
     off.width = size;
@@ -1911,39 +3216,222 @@ export class StarVisualizer {
     octx.clearRect(0, 0, size, size);
     octx.translate(auraR, auraR);
 
-    const grad = octx.createRadialGradient(0, 0, rPx * 0.6, 0, 0, rPx * 3.8);
-    grad.addColorStop(0, 'rgba(235, 244, 255, 0.28)');
+    // Warm/icy atmospheric lunar halo
+    const grad = octx.createRadialGradient(0, 0, rPx * 0.55, 0, 0, rPx * 4.2);
+    grad.addColorStop(0, 'rgba(235, 244, 255, 0.36)');
+    grad.addColorStop(0.35, 'rgba(207, 228, 255, 0.14)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     octx.fillStyle = grad;
     octx.beginPath();
-    octx.arc(0, 0, rPx * 3.8, 0, Math.PI * 2);
+    octx.arc(0, 0, rPx * 4.2, 0, Math.PI * 2);
     octx.fill();
 
-    octx.fillStyle = 'rgba(18, 22, 30, 0.92)';
-    octx.strokeStyle = 'rgba(215, 232, 255, 0.42)';
+    // Subtle earthshine on night hemisphere
+    octx.fillStyle = 'rgba(20, 26, 38, 0.95)';
+    octx.strokeStyle = 'rgba(215, 232, 255, 0.28)';
     octx.lineWidth = 0.85;
     octx.beginPath();
     octx.arc(0, 0, rPx, 0, Math.PI * 2);
     octx.fill();
     octx.stroke();
 
+    // Clipped sunlit hemisphere + soft lunar maria & crater ray detail
     octx.save();
     octx.beginPath();
     octx.arc(0, 0, rPx, 0, Math.PI * 2);
     octx.clip();
+
     const litDir = body.waxing ? 1 : -1;
     const p = clamp(body.phaseFrac ?? 0.5, 0.02, 0.99);
-    octx.fillStyle = 'rgba(242, 246, 255, 0.95)';
     octx.beginPath();
     octx.arc(0, 0, rPx, -Math.PI / 2, Math.PI / 2, litDir < 0);
     const rx = rPx * Math.abs(1 - 2 * p);
     octx.ellipse(0, 0, rx, rPx, 0, Math.PI / 2, -Math.PI / 2, p > 0.5 ? litDir < 0 : litDir > 0);
     octx.closePath();
+    octx.clip();
+
+    const litGrad = octx.createRadialGradient(litDir * rPx * 0.25, -rPx * 0.2, rPx * 0.1, 0, 0, rPx * 1.15);
+    litGrad.addColorStop(0, 'rgba(246, 249, 255, 0.98)');
+    litGrad.addColorStop(0.72, 'rgba(220, 230, 244, 0.94)');
+    litGrad.addColorStop(1, 'rgba(168, 184, 208, 0.88)');
+    octx.fillStyle = litGrad;
+    octx.fillRect(-rPx, -rPx, rPx * 2, rPx * 2);
+
+    // Multi-tone basaltic lunar maria (Imbrium, Serenitatis, Tranquillitatis, Oceanus Procellarum)
+    const maria = [
+      [-0.28, -0.26, 0.36, 0.26, -0.32, 0.30],
+      [0.14, -0.22, 0.25, 0.19, 0.22, 0.26],
+      [0.36, -0.04, 0.18, 0.22, 0.12, 0.24],
+      [-0.14, 0.26, 0.22, 0.16, 0.38, 0.24],
+      [-0.44, 0.08, 0.22, 0.32, -0.15, 0.20],
+    ];
+    for (let mIdx = 0; mIdx < maria.length; mIdx++) {
+      const ma = maria[mIdx];
+      octx.fillStyle = `rgba(118, 134, 158, ${ma[5]})`;
+      octx.beginPath();
+      octx.ellipse(ma[0] * rPx, ma[1] * rPx, ma[2] * rPx, ma[3] * rPx, ma[4], 0, Math.PI * 2);
+      octx.fill();
+    }
+
+    // Subtle Tycho / Copernicus bright highland crater ejecta
+    octx.fillStyle = 'rgba(248, 250, 255, 0.36)';
+    octx.beginPath();
+    octx.arc(-0.08 * rPx, 0.52 * rPx, rPx * 0.11, 0, Math.PI * 2);
+    octx.arc(-0.22 * rPx, 0.05 * rPx, rPx * 0.08, 0, Math.PI * 2);
     octx.fill();
+
+    // Soft feathered terminator penumbra shadow
+    const termX = litDir * (1 - 2 * p) * rPx * 0.65;
+    const penumbra = octx.createLinearGradient(termX - litDir * rPx * 0.42, 0, termX + litDir * rPx * 0.42, 0);
+    penumbra.addColorStop(0, 'rgba(12, 16, 24, 0.58)');
+    penumbra.addColorStop(0.55, 'rgba(12, 16, 24, 0.16)');
+    penumbra.addColorStop(1, 'rgba(12, 16, 24, 0)');
+    octx.fillStyle = penumbra;
+    octx.fillRect(-rPx, -rPx, rPx * 2, rPx * 2);
     octx.restore();
 
     this.moonCache = { canvas: off, key, half: auraR };
     return this.moonCache;
+  }
+
+  _getPlanetBitmap(body, radius) {
+    if (typeof document === 'undefined') return null;
+    const rPx = Math.max(2.5, Math.round(radius * 2) / 2);
+    const key = `${body.id}:${rPx}:${body.color}`;
+    const existing = this.planetCache.get(key);
+    if (existing) return existing;
+    this._pruneSpriteMap(this.planetCache, 48);
+
+    const half = Math.ceil(rPx * 4.6) + 2;
+    const size = half * 2;
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const octx = off.getContext('2d');
+    octx.translate(half, half);
+
+    const col = body.color || '#cfe4ff';
+    // Atmospheric glow aura
+    const aura = octx.createRadialGradient(0, 0, rPx * 0.4, 0, 0, half);
+    aura.addColorStop(0, fastHexRgba(col, 0.52));
+    aura.addColorStop(0.28, fastHexRgba(col, 0.20));
+    aura.addColorStop(0.65, fastHexRgba(col, 0.05));
+    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    octx.fillStyle = aura;
+    octx.beginPath();
+    octx.arc(0, 0, half, 0, Math.PI * 2);
+    octx.fill();
+
+    const drawSaturnRing = (startAngle, endAngle) => {
+      octx.save();
+      octx.rotate(-0.34);
+      // Outer A-ring
+      octx.strokeStyle = fastHexRgba('#f2e0b6', 0.74);
+      octx.lineWidth = Math.max(1.0, rPx * 0.24);
+      octx.beginPath();
+      octx.ellipse(0, 0, rPx * 2.58, rPx * 0.74, 0, startAngle, endAngle);
+      octx.stroke();
+
+      // Dark Cassini Division gap
+      octx.strokeStyle = 'rgba(12, 10, 14, 0.65)';
+      octx.lineWidth = Math.max(0.5, rPx * 0.08);
+      octx.beginPath();
+      octx.ellipse(0, 0, rPx * 2.28, rPx * 0.65, 0, startAngle, endAngle);
+      octx.stroke();
+
+      // Bright B-ring
+      octx.strokeStyle = fastHexRgba('#e6cf9b', 0.80);
+      octx.lineWidth = Math.max(1.1, rPx * 0.28);
+      octx.beginPath();
+      octx.ellipse(0, 0, rPx * 2.02, rPx * 0.58, 0, startAngle, endAngle);
+      octx.stroke();
+
+      // Translucent inner C-ring (crepe ring)
+      octx.strokeStyle = fastHexRgba('#bba478', 0.34);
+      octx.lineWidth = Math.max(0.7, rPx * 0.16);
+      octx.beginPath();
+      octx.ellipse(0, 0, rPx * 1.62, rPx * 0.46, 0, startAngle, endAngle);
+      octx.stroke();
+      octx.restore();
+    };
+
+    // Back half of Saturn's rings goes behind the globe
+    if (body.hasRing) {
+      drawSaturnRing(Math.PI, Math.PI * 2);
+    }
+
+    // 3D shaded planetary disc
+    octx.save();
+    octx.beginPath();
+    octx.arc(0, 0, rPx, 0, Math.PI * 2);
+    octx.clip();
+
+    const sphereGrad = octx.createRadialGradient(-rPx * 0.35, -rPx * 0.35, rPx * 0.1, 0, 0, rPx * 1.12);
+    sphereGrad.addColorStop(0, '#f8faff');
+    sphereGrad.addColorStop(0.28, col);
+    sphereGrad.addColorStop(0.80, fastHexRgba(col, 0.72));
+    sphereGrad.addColorStop(1, 'rgba(8, 10, 18, 0.94)');
+    octx.fillStyle = sphereGrad;
+    octx.fillRect(-rPx, -rPx, rPx * 2, rPx * 2);
+
+    if (body.id === 'jupiter') {
+      const belts = [
+        [-0.58, 0.12, 'rgba(176, 122, 84, 0.34)'],
+        [-0.36, 0.16, 'rgba(162, 106, 72, 0.44)'],
+        [-0.08, 0.10, 'rgba(232, 214, 186, 0.28)'],
+        [0.14, 0.18, 'rgba(168, 112, 76, 0.46)'],
+        [0.44, 0.12, 'rgba(154, 108, 82, 0.32)'],
+      ];
+      for (const [yOff, hFrac, fill] of belts) {
+        octx.fillStyle = fill;
+        octx.fillRect(-rPx, rPx * yOff, rPx * 2, rPx * hFrac);
+      }
+      // Great Red Spot with pale collar
+      octx.fillStyle = 'rgba(244, 224, 200, 0.45)';
+      octx.beginPath();
+      octx.ellipse(rPx * 0.24, rPx * 0.24, rPx * 0.28, rPx * 0.17, 0, 0, Math.PI * 2);
+      octx.fill();
+      octx.fillStyle = 'rgba(208, 94, 68, 0.68)';
+      octx.beginPath();
+      octx.ellipse(rPx * 0.24, rPx * 0.24, rPx * 0.21, rPx * 0.12, 0, 0, Math.PI * 2);
+      octx.fill();
+    } else if (body.id === 'saturn') {
+      octx.fillStyle = 'rgba(202, 178, 128, 0.28)';
+      octx.fillRect(-rPx, -rPx * 0.46, rPx * 2, rPx * 0.20);
+      octx.fillRect(-rPx, rPx * 0.10, rPx * 2, rPx * 0.22);
+      // Subtle ring shadow cast on planet's upper hemisphere
+      octx.fillStyle = 'rgba(16, 12, 8, 0.32)';
+      octx.fillRect(-rPx, -rPx * 0.16, rPx * 2, rPx * 0.10);
+    } else if (body.id === 'mars') {
+      octx.fillStyle = 'rgba(118, 52, 38, 0.40)';
+      octx.beginPath();
+      octx.ellipse(rPx * 0.14, rPx * 0.12, rPx * 0.46, rPx * 0.26, 0.3, 0, Math.PI * 2);
+      octx.fill();
+      octx.fillStyle = 'rgba(248, 246, 244, 0.72)';
+      octx.beginPath();
+      octx.ellipse(-rPx * 0.10, -rPx * 0.82, rPx * 0.32, rPx * 0.15, 0, 0, Math.PI * 2);
+      octx.fill();
+    } else if (body.id === 'venus') {
+      octx.fillStyle = 'rgba(255, 244, 214, 0.28)';
+      octx.beginPath();
+      octx.ellipse(0, -rPx * 0.22, rPx * 0.85, rPx * 0.24, -0.2, 0, Math.PI * 2);
+      octx.ellipse(0, rPx * 0.24, rPx * 0.80, rPx * 0.20, 0.15, 0, Math.PI * 2);
+      octx.fill();
+    } else if (body.id === 'neptune' || body.id === 'uranus') {
+      octx.fillStyle = 'rgba(210, 245, 255, 0.22)';
+      octx.fillRect(-rPx, -rPx * 0.24, rPx * 2, rPx * 0.14);
+      octx.fillRect(-rPx, rPx * 0.16, rPx * 2, rPx * 0.12);
+    }
+    octx.restore();
+
+    // Front half of Saturn's rings passes cleanly over the globe
+    if (body.hasRing) {
+      drawSaturnRing(0, Math.PI);
+    }
+
+    const entry = { canvas: off, half };
+    this.planetCache.set(key, entry);
+    return entry;
   }
 
   _drawSolarSystem(ctx, m, cx, cy, domeRadius) {
@@ -1952,6 +3440,8 @@ export class StarVisualizer {
     const m00 = m[0], m01 = m[1], m02 = m[2];
     const m10 = m[3], m11 = m[4], m12 = m[5];
     const m20 = m[6], m21 = m[7], m22 = m[8];
+    const bloomAmt = this._getBloomStrength();
+    const useBloom = bloomAmt > 0.04;
 
     for (const body of this.solarSystem.bodies) {
       const d = body.dir;
@@ -1960,16 +3450,28 @@ export class StarVisualizer {
 
       const k = domeRadius / (1 + (vz < 1.22 ? (1 - vz) * 0.28 : -0.0616));
       const sx = cx + (m00 * d[0] + m01 * d[1] + m02 * d[2]) * k;
-      if (sx < -30 || sx > this.width + 30) continue;
+      if (sx < -36 || sx > this.width + 36) continue;
       const sy = cy + (m10 * d[0] + m11 * d[1] + m12 * d[2]) * k;
-      if (sy < -30 || sy > this.height + 30) continue;
+      if (sy < -36 || sy > this.height + 36) continue;
 
       const limbFade = clamp((vz - 0.02) * 2.4, 0, 1);
 
       if (body.id === 'moon') {
         const moonR = this.settings.proportionalSizes
           ? clamp(domeRadius * ((0.518 * Math.PI) / 180) * 0.65, 7.5, 22)
-          : 7.4 * clamp(this.currentZoom, 0.8, 1.35);
+          : 7.8 * clamp(this.currentZoom, 0.8, 1.35);
+        if (useBloom) {
+          ctx.globalCompositeOperation = 'screen';
+          this._drawBloomSprite(
+            ctx,
+            sx,
+            sy,
+            moonR * (3.8 + bloomAmt * 1.4),
+            '#dbeaff',
+            clamp(0.22 * bloomAmt * limbFade, 0, 0.48)
+          );
+          ctx.globalCompositeOperation = 'source-over';
+        }
         const bmp = this._getMoonBitmap(body, moonR);
         if (bmp) {
           ctx.globalAlpha = limbFade;
@@ -1978,28 +3480,38 @@ export class StarVisualizer {
         }
       } else {
         const r = this.settings.proportionalSizes
-          ? clamp(1.35 + Math.sqrt(Math.max(1, body.angularArcsec || 5)) * 0.68, 1.8, 6.2) * (0.8 + bright * 0.2)
-          : clamp(3.3 - body.mag * 0.24, 2.2, 4.8) * (0.78 + bright * 0.22);
-        this._drawStarSprite(ctx, sx, sy, r * 3.8, body.color, 0.52 * limbFade);
+          ? clamp(1.35 + Math.sqrt(Math.max(1, body.angularArcsec || 5)) * 0.72, 2.2, 6.8) * (0.8 + bright * 0.2)
+          : clamp(3.6 - body.mag * 0.24, 2.5, 5.4) * (0.78 + bright * 0.22);
 
-        if (body.hasRing) {
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.rotate(-0.34);
-          ctx.strokeStyle = fastHexRgba(body.color, 0.72 * limbFade);
-          ctx.lineWidth = 1.15;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, r * 2.45, r * 0.78, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
+        if (useBloom) {
+          ctx.globalCompositeOperation = 'screen';
+          this._drawBloomSprite(
+            ctx,
+            sx,
+            sy,
+            r * (4.2 + bloomAmt * 1.6),
+            body.color,
+            clamp((body.mag < -1 ? 0.30 : 0.20) * bloomAmt * limbFade, 0, 0.52)
+          );
+          if (body.mag < -1.5) {
+            this._drawTaperedSpikes(ctx, sx, sy, r * (3.5 + bloomAmt * 0.6), Math.max(0.8, r * 0.35), fastHexRgba(body.color, 0.52 * limbFade), false);
+          }
+          ctx.globalCompositeOperation = 'source-over';
         }
 
-        ctx.globalAlpha = 0.95 * limbFade;
-        ctx.fillStyle = body.color;
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
+        const pbmp = this._getPlanetBitmap(body, r);
+        if (pbmp) {
+          ctx.globalAlpha = 0.96 * limbFade;
+          ctx.drawImage(pbmp.canvas, sx - pbmp.half, sy - pbmp.half);
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.globalAlpha = 0.95 * limbFade;
+          ctx.fillStyle = body.color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
       }
 
       if (this.showLabels && vz > 0.16) {
@@ -2042,6 +3554,7 @@ export class StarVisualizer {
     const m10 = m[3], m11 = m[4], m12 = m[5];
     const m20 = m[6], m21 = m[7], m22 = m[8];
 
+    const bloomAmt = this._getBloomStrength();
     if (this.spacecraft) {
       for (let i = 0; i < this.spacecraft.length; i++) {
         const probe = this.spacecraft[i];
@@ -2059,6 +3572,10 @@ export class StarVisualizer {
         const pingPhase = (nowSec * (probe.featured ? 0.55 : 0.35) + i * 0.4) % 1;
         const pingR = (probe.featured ? 5 : 4) + pingPhase * (probe.featured ? 15 : 10);
         const pingAlpha = (1 - pingPhase) * (probe.featured ? 0.55 : 0.32) * limbFade;
+
+        if (bloomAmt > 0.04) {
+          this._drawBloomSprite(ctx, sx, sy, 12 + bloomAmt * 6, probe.color, clamp(0.24 * bloomAmt * limbFade, 0, 0.45));
+        }
 
         ctx.strokeStyle = fastHexRgba(probe.color, pingAlpha);
         ctx.lineWidth = 1.0;
@@ -2082,7 +3599,7 @@ export class StarVisualizer {
         ctx.stroke();
 
         const br = this.settings.proportionalSizes ? 1.0 : 1.35;
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#f4f7ff';
         ctx.globalAlpha = 0.95 * limbFade;
         ctx.fillRect(sx - br, sy - br, br * 2, br * 2);
         ctx.globalAlpha = 1;
@@ -2144,6 +3661,9 @@ export class StarVisualizer {
       ctx.globalAlpha = 1;
 
       this._drawStarSprite(ctx, sx, sy, 10, sat.color, 0.72 * limbFade);
+      if (bloomAmt > 0.04) {
+        this._drawBloomSprite(ctx, sx, sy, 12 + bloomAmt * 6, sat.color, clamp(0.22 * bloomAmt * limbFade, 0, 0.42));
+      }
       ctx.strokeStyle = fastHexRgba(sat.color, 0.85 * limbFade);
       ctx.lineWidth = 1.1;
       ctx.beginPath();
@@ -2151,7 +3671,7 @@ export class StarVisualizer {
       ctx.lineTo(sx + 5, sy);
       ctx.stroke();
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#f4f7ff';
       ctx.globalAlpha = limbFade;
       ctx.beginPath();
       ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
@@ -2675,6 +4195,7 @@ export class StarVisualizer {
     }
     ctx.setLineDash([]);
 
+    const bloomAmt = this._getBloomStrength();
     for (let i = 0; i < bLen; i++) {
       const s = bridgeProj[i];
       if (s.z <= 0.02) continue;
@@ -2683,24 +4204,32 @@ export class StarVisualizer {
       const twinkle = 0.86 + 0.14 * Math.sin(nowSec * 2.8 + i * 2.3);
       const baseR = clamp(3.4 - s.mag * 0.45, 1.8, 4.2) * (0.75 + bright * 0.28);
       const starR = baseR * (1 + glow * (0.95 + fx * 0.25)) * limbFade;
-      const haloR = starR * (4.5 + glow * (6.0 + fx * 2.4));
-      const bloomAlpha = clamp((0.30 + glow * 0.70) * limbFade * twinkle * (0.65 + bright * 0.35), 0, 0.98);
+      const haloR = starR * (4.2 + glow * (5.6 + fx * 2.2));
+      const bloomAlpha = clamp((0.28 + glow * 0.68) * limbFade * twinkle * (0.65 + bright * 0.35), 0, 0.92);
 
-      this._drawStarSprite(ctx, s.sx, s.sy, haloR, s.color, bloomAlpha);
+      if (bloomAmt > 0.04) {
+        ctx.globalCompositeOperation = 'screen';
+        this._drawBloomSprite(ctx, s.sx, s.sy, haloR * (1.35 + bloomAmt * 0.45), s.color, clamp(bloomAlpha * 0.28 * bloomAmt, 0, 0.50));
+        this._drawStarSprite(ctx, s.sx, s.sy, haloR, s.color, bloomAlpha);
+        ctx.globalCompositeOperation = 'source-over';
+      } else {
+        this._drawStarSprite(ctx, s.sx, s.sy, haloR, s.color, bloomAlpha);
+      }
 
       const spikeStrength = Math.max(glow, 0.32) * limbFade * clamp(0.45 + fx * 0.65, 0.25, 1.5);
-      const spikeLen = starR * (3.6 + glow * (5.2 + fx * 1.6));
-      ctx.strokeStyle = WHITE_RGBA[alphaIdx(clamp(0.86 * spikeStrength, 0, 0.95))];
-      ctx.lineWidth = glow > 0.5 ? 1.5 : 1.0;
-      ctx.beginPath();
-      ctx.moveTo(s.sx - spikeLen, s.sy);
-      ctx.lineTo(s.sx + spikeLen, s.sy);
-      ctx.moveTo(s.sx, s.sy - spikeLen);
-      ctx.lineTo(s.sx, s.sy + spikeLen);
-      ctx.stroke();
+      const spikeLen = starR * (3.6 + glow * (5.0 + fx * 1.5));
+      this._drawTaperedSpikes(
+        ctx,
+        s.sx,
+        s.sy,
+        spikeLen,
+        Math.max(0.75, starR * 0.42),
+        WHITE_RGBA[alphaIdx(clamp(0.80 * spikeStrength, 0, 0.90))],
+        false
+      );
 
       ctx.globalAlpha = clamp((0.68 + glow * 0.32) * limbFade * twinkle * (0.72 + bright * 0.28), 0, 1);
-      ctx.fillStyle = glow > 0.3 ? '#ffffff' : s.color;
+      ctx.fillStyle = glow > 0.3 ? '#f4f7ff' : s.color;
       ctx.beginPath();
       ctx.arc(s.sx, s.sy, starR, 0, Math.PI * 2);
       ctx.fill();
@@ -2710,14 +4239,17 @@ export class StarVisualizer {
 
   _emitIgnitionEffects(star, prevPt) {
     const fx = this.settings.effectsIntensity;
-    const starCol = star.renderColor || star.color;
+    const ms = this._musicState;
+    const starCol = ms.isIsolated && ms.accentHex
+      ? ms.accentHex
+      : (ms.isMultiband ? '#ffbf47' : (star.renderColor || star.color));
     if (fx > 0.05 && this.ripples.length < 28) {
       this.ripples.push({
         x: star.sx,
         y: star.sy,
         radius: 4,
         maxRadius: 48 * (0.7 + fx * 0.35),
-        alpha: 0.82 * Math.min(1.2, fx),
+        alpha: 0.78 * Math.min(1.2, fx),
         speed: 82,
         color: starCol,
       });
@@ -2726,9 +4258,9 @@ export class StarVisualizer {
         y: star.sy,
         radius: 2,
         maxRadius: 28 * (0.7 + fx * 0.35),
-        alpha: 0.55 * Math.min(1.2, fx),
+        alpha: 0.50 * Math.min(1.2, fx),
         speed: 52,
-        color: '#ffffff',
+        color: ms.secondaryHex || '#f4f7ff',
       });
     }
     this._spawnEmberBurst(star.sx, star.sy, starCol);
@@ -2845,11 +4377,14 @@ export class StarVisualizer {
       this._releaseCurrentLyricBubbles();
       const seq = hero.sequence && hero.sequence.length ? hero.sequence : null;
       const seqLen = seq ? seq.length : hero.stars.length;
-      const energy = Math.max(
-        this.audioEnergy.kick,
-        this.audioEnergy.instrumental * 0.92,
-        this.audioEnergy.beat * 0.72
-      );
+      const ms = this._musicState;
+      const energy = ms.isIsolated || ms.isMultiband
+        ? ms.energy
+        : Math.max(
+            this.audioEnergy.kick,
+            this.audioEnergy.instrumental * 0.92,
+            this.audioEnergy.beat * 0.72
+          );
       const elapsedSincePulse = nowSec - this.lastInstrumentalPulseSec;
 
       if ((energy > 0.34 && elapsedSincePulse > 0.38) || elapsedSincePulse > 1.35) {
@@ -2907,15 +4442,22 @@ export class StarVisualizer {
     const bright = this.settings.starBrightness;
     const fx = this.settings.effectsIntensity;
     const lineMult = this.settings.lineOpacity;
-    const bass = clamp(this.audioEnergy.bass, 0, 1.4);
-    const kick = clamp(this.audioEnergy.kick, 0, 1.3);
-    const inst = clamp(this.audioEnergy.instrumental, 0, 1.3);
-    const beat = clamp(this.audioEnergy.beat, 0, 1.2);
+    const bloomAmt = this._getBloomStrength();
+    const ms = this._musicState;
+
+    const bass = ms.isIsolated ? ms.energy * 0.9 : clamp(this.audioEnergy.bass, 0, 1.4);
+    const kick = ms.isIsolated ? ms.punch : clamp(this.audioEnergy.kick, 0, 1.3);
+    const inst = ms.isIsolated ? ms.energy : (ms.isMultiband ? clamp(this.audioEnergy.snare * 0.95 + this.audioEnergy.guitar * 0.5, 0, 1.3) : clamp(this.audioEnergy.instrumental, 0, 1.3));
+    const beat = ms.isIsolated ? ms.punch * 0.85 : clamp(this.audioEnergy.beat, 0, 1.2);
 
     const luts = this.themeLuts;
 
     // 1. Batch all base hero constellation lines into a single stroke
-    ctx.strokeStyle = luts.heroLine[alphaIdx(clamp(0.18 + inst * 0.18 + kick * 0.08, 0.1, 0.55) * fadeIn * lineMult)];
+    ctx.strokeStyle = ms.isMultiband && this.audioEnergy.snare > 0.25
+      ? fastHexRgba('#c084fc', clamp((0.18 + this.audioEnergy.snare * 0.34) * fadeIn * lineMult, 0.1, 0.65))
+      : (ms.isIsolated && ms.accentHex && ms.energy > 0.18
+          ? fastHexRgba(ms.accentHex, clamp((0.16 + ms.energy * 0.28) * fadeIn * lineMult, 0.1, 0.62))
+          : luts.heroLine[alphaIdx(clamp(0.18 + inst * 0.18 + kick * 0.08, 0.1, 0.55) * fadeIn * lineMult)]);
     ctx.lineWidth = 1.1 + inst * 0.55;
     ctx.beginPath();
     for (let e = 0; e < edgesFlat.length; e += 2) {
@@ -2943,7 +4485,9 @@ export class StarVisualizer {
       if (edgeGlow > 0.03) {
         const coreWidth = 1.45 + edgeGlow * (1.7 + fx * 0.6);
         if (edgeGlow > 0.14 && fx > 0.1) {
-          ctx.strokeStyle = luts.bridgeLine[alphaIdx(Math.min(0.32, edgeGlow * 0.24) * fadeIn * lineMult)];
+          ctx.strokeStyle = ms.isIsolated && ms.accentHex && ms.energy > 0.2
+            ? fastHexRgba(ms.accentHex, Math.min(0.36, edgeGlow * 0.26) * fadeIn * lineMult)
+            : luts.bridgeLine[alphaIdx(Math.min(0.32, edgeGlow * 0.24) * fadeIn * lineMult)];
           ctx.lineWidth = coreWidth * 2.5;
           ctx.beginPath();
           ctx.moveTo(sa.sx, sa.sy);
@@ -2951,9 +4495,11 @@ export class StarVisualizer {
           ctx.stroke();
         }
 
-        const aAlpha = clamp((0.18 + ga * 0.75 + inst * 0.20) * fadeIn * lineMult, 0, 0.98);
-        const bAlpha = clamp((0.18 + gb * 0.75 + inst * 0.20) * fadeIn * lineMult, 0, 0.98);
-        if (Math.abs(aAlpha - bAlpha) < 0.08) {
+        const aAlpha = clamp((0.18 + ga * 0.75 + inst * 0.20) * fadeIn * lineMult, 0, 0.96);
+        const bAlpha = clamp((0.18 + gb * 0.75 + inst * 0.20) * fadeIn * lineMult, 0, 0.96);
+        if (ms.isMultiband && this.audioEnergy.snare > 0.35) {
+          ctx.strokeStyle = fastHexRgba('#c084fc', (aAlpha + bAlpha) * 0.5);
+        } else if (Math.abs(aAlpha - bAlpha) < 0.08) {
           ctx.strokeStyle = luts.heroGlow[alphaIdx((aAlpha + bAlpha) * 0.5)];
         } else {
           const grad = ctx.createLinearGradient(sa.sx, sa.sy, sb.sx, sb.sy);
@@ -2976,8 +4522,8 @@ export class StarVisualizer {
         : -1;
 
     if (
-      kick > 0.72 &&
-      nowSec - this.lastKickRippleAt >= 0.26 &&
+      kick > 0.68 &&
+      nowSec - this.lastKickRippleAt >= 0.24 &&
       fx > 0.2 &&
       this.ripples.length < 28 &&
       proj.length > 0
@@ -2985,6 +4531,9 @@ export class StarVisualizer {
       const rippleStar = activeStarIdx >= 0 ? proj[activeStarIdx] : proj[0];
       if (rippleStar && rippleStar.z > 0.05) {
         this.lastKickRippleAt = nowSec;
+        const rippleCol = ms.isIsolated && ms.accentHex
+          ? ms.accentHex
+          : (ms.isMultiband ? (this.audioEnergy.snare > this.audioEnergy.kick ? '#c084fc' : '#ff6b7a') : (rippleStar.renderColor || this.theme.brand));
         this.ripples.push({
           x: rippleStar.sx,
           y: rippleStar.sy,
@@ -2992,7 +4541,7 @@ export class StarVisualizer {
           maxRadius: 34 * (0.7 + fx * 0.35),
           alpha: 0.42 * Math.min(1.1, fx) * fadeIn,
           speed: 74,
-          color: rippleStar.renderColor || this.theme.brand,
+          color: rippleCol,
         });
       }
     }
@@ -3000,7 +4549,18 @@ export class StarVisualizer {
     for (let i = 0; i < proj.length; i++) {
       const s = proj[i];
       if (s.z <= 0.01) continue;
-      const sCol = s.renderColor;
+      let sCol = s.renderColor;
+      if (ms.isIsolated && ms.accentHex && ms.energy > 0.22) {
+        sCol = i % 2 === 0 ? ms.accentHex : (ms.secondaryHex || s.renderColor);
+      } else if (ms.isMultiband) {
+        if (this.audioEnergy.guitar > 0.35 && (i === activeStarIdx || (this.starGlow[i] || 0) > 0.4)) {
+          sCol = '#ffbf47';
+        } else if (this.audioEnergy.vocal > 0.35 && i === activeStarIdx) {
+          sCol = '#fda4af';
+        } else if (this.audioEnergy.bass > 0.4 && s.mag < 1.3) {
+          sCol = '#ff6b7a';
+        }
+      }
       const starLimb = clamp((s.z - 0.01) * 2.5, 0, 1);
       const glow = clamp((this.starGlow[i] || 0) + kick * 0.34 + inst * 0.20 + beat * 0.08, 0, 1.45);
       const isActiveStar = i === activeStarIdx;
@@ -3008,39 +4568,84 @@ export class StarVisualizer {
       const baseR = this._computeStarRadius(s.mag, true, bright) * (1 + kick * 0.28 + bass * 0.08);
       const starR = baseR * (1 + glow * (0.95 + fx * 0.25)) * fadeIn * starLimb;
 
-      const haloR = starR * (4.4 + glow * (6.2 + fx * 2.5) + kick * 2.4 + beat * 0.8);
-      const bloomAlpha = clamp((0.26 + glow * 0.72) * fadeIn * twinkle * (0.65 + bright * 0.35), 0, 0.98);
-      this._drawStarSprite(ctx, s.sx, s.sy, haloR, sCol, bloomAlpha);
+      const haloR = starR * (4.2 + glow * (5.6 + fx * 2.2) + kick * 2.0 + beat * 0.7);
+      const bloomAlpha = clamp((0.26 + glow * 0.68) * fadeIn * twinkle * (0.65 + bright * 0.35), 0, 0.94);
+      const useOpticalBloom = bloomAmt > 0.04;
+
+      if (useOpticalBloom) {
+        ctx.globalCompositeOperation = 'screen';
+        const wideBloomR = haloR * (1.45 + glow * 0.65 + kick * 0.35) * clamp(0.55 + bloomAmt * 0.55, 0.4, 1.8);
+        this._drawBloomSprite(
+          ctx,
+          s.sx,
+          s.sy,
+          wideBloomR,
+          sCol,
+          clamp(bloomAlpha * (0.24 + glow * 0.20) * bloomAmt, 0, 0.52)
+        );
+        this._drawStarSprite(ctx, s.sx, s.sy, haloR, sCol, bloomAlpha);
+        if ((isActiveStar || (s.mag < 1.1 && glow > 0.25)) && fx > 0.2) {
+          const flareW = starR * (6.4 + glow * 7.5 + kick * 2.4) * clamp(0.6 + bloomAmt * 0.45, 0.45, 1.6);
+          this._drawFlareSprite(
+            ctx,
+            s.sx,
+            s.sy,
+            flareW,
+            Math.max(5.0, starR * 2.2),
+            sCol,
+            clamp((0.24 + glow * 0.42) * fadeIn * clamp(fx, 0.35, 1.35) * clamp(bloomAmt, 0.35, 1.4), 0, 0.68)
+          );
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      } else {
+        this._drawStarSprite(ctx, s.sx, s.sy, haloR, sCol, bloomAlpha);
+      }
 
       if (glow > 0.1 || s.mag < 1.4) {
-        const spikeStrength = Math.max(glow, s.mag < 1.4 ? 0.38 : 0) * fadeIn * clamp(0.45 + fx * 0.65, 0.25, 1.5);
-        const spikeLen = starR * (3.8 + glow * (5.6 + fx * 1.8) + kick * 1.6);
-        ctx.strokeStyle = WHITE_RGBA[alphaIdx(clamp(0.88 * spikeStrength, 0, 0.95))];
-        ctx.lineWidth = isActiveStar ? 1.6 : 1.0;
-        ctx.beginPath();
-        ctx.moveTo(s.sx - spikeLen, s.sy);
-        ctx.lineTo(s.sx + spikeLen, s.sy);
-        ctx.moveTo(s.sx, s.sy - spikeLen);
-        ctx.lineTo(s.sx, s.sy + spikeLen);
-        ctx.stroke();
+        const spikeStrength = Math.max(glow, s.mag < 1.4 ? 0.36 : 0) * fadeIn * clamp(0.45 + fx * 0.65, 0.25, 1.5);
+        const spikeLen = starR * (3.8 + glow * (5.2 + fx * 1.7) + kick * 1.4);
+        const spikeThick = Math.max(0.85, starR * (isActiveStar ? 0.52 : 0.40));
+        this._drawTaperedSpikes(
+          ctx,
+          s.sx,
+          s.sy,
+          spikeLen,
+          spikeThick,
+          WHITE_RGBA[alphaIdx(clamp(0.82 * spikeStrength, 0, 0.90))],
+          false
+        );
 
-        if (glow > 0.45 && fx > 0.25) {
-          const diagLen = spikeLen * 0.56;
-          ctx.strokeStyle = fastHexRgba(sCol, clamp(0.55 * glow * fx * fadeIn, 0, 0.78));
-          ctx.lineWidth = 0.95;
-          ctx.beginPath();
-          ctx.moveTo(s.sx - diagLen, s.sy - diagLen);
-          ctx.lineTo(s.sx + diagLen, s.sy + diagLen);
-          ctx.moveTo(s.sx - diagLen, s.sy + diagLen);
-          ctx.lineTo(s.sx + diagLen, s.sy - diagLen);
-          ctx.stroke();
+        if (glow > 0.42 && fx > 0.25) {
+          this._drawTaperedSpikes(
+            ctx,
+            s.sx,
+            s.sy,
+            spikeLen * 0.60,
+            spikeThick * 0.85,
+            fastHexRgba(sCol, clamp(0.54 * glow * fx * fadeIn, 0, 0.74)),
+            true
+          );
         }
       }
 
-      ctx.globalAlpha = clamp((0.66 + glow * 0.34) * fadeIn * twinkle * (0.7 + bright * 0.3), 0, 1);
-      ctx.fillStyle = glow > 0.32 ? '#ffffff' : sCol;
+      // Faint optical Airy diffraction ring around ignited / active giant stars
+      if (useOpticalBloom && (isActiveStar || glow > 0.55) && fx > 0.3) {
+        ctx.strokeStyle = fastHexRgba(sCol, clamp((0.10 + glow * 0.12) * fadeIn * clamp(bloomAmt, 0.4, 1.4), 0, 0.28));
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.arc(s.sx, s.sy, starR * (2.35 + kick * 0.30), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Dual-zone photosphere core: spectral limb + soft incandescent core
+      ctx.globalAlpha = clamp((0.68 + glow * 0.30) * fadeIn * twinkle * (0.7 + bright * 0.3), 0, 0.96);
+      ctx.fillStyle = sCol;
       ctx.beginPath();
       ctx.arc(s.sx, s.sy, starR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f4f7ff';
+      ctx.beginPath();
+      ctx.arc(s.sx, s.sy, starR * clamp(0.48 + glow * 0.18, 0.44, 0.78), 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
 
@@ -3105,6 +4710,10 @@ export class StarVisualizer {
       ctx.stroke();
 
       this._drawStarSprite(ctx, hx, hy, 8.5, c.color, alpha * 0.85);
+      const bloomAmt = this._getBloomStrength();
+      if (bloomAmt > 0.04) {
+        this._drawBloomSprite(ctx, hx, hy, 12 + bloomAmt * 6, c.color, clamp(alpha * 0.32 * bloomAmt, 0, 0.52));
+      }
       ctx.fillStyle = WHITE_RGBA[alphaIdx(alpha)];
       ctx.beginPath();
       ctx.arc(hx, hy, 2.2, 0, Math.PI * 2);
@@ -3154,13 +4763,36 @@ export class StarVisualizer {
     }
   }
 
+  _transformWordText(text) {
+    const mode = this.settings.fontCase || 'none';
+    if (mode === 'uppercase') return text.toUpperCase();
+    if (mode === 'lowercase') return text.toLowerCase();
+    if (mode === 'capitalize') {
+      return text.replace(/(^|\s)([^\s])/g, (m, p1, p2) => p1 + p2.toUpperCase());
+    }
+    return text;
+  }
+
   /**
    * Pre-renders each lyric word (active & past variants) onto a tight offscreen canvas ONCE.
    * Eliminates ~30 expensive CPU vector `strokeText`/`fillText` outline rasterizations every frame!
    */
   _getWordBitmap(text, isCurrent, baseSize) {
     if (typeof document === 'undefined') return null;
-    const sig = `${this.theme.id}|${baseSize}|${this.settings.fontStyle}|${this.settings.fontFamily}|${this.effectiveScale}`;
+    const s = this.settings;
+    const weight = clamp(Math.round((Number(s.fontWeight) || 600) / 100) * 100, 300, 800);
+    const fontCase = s.fontCase || 'none';
+    const letterSpacing = clamp(Number(s.fontLetterSpacing ?? 0), -1, 6);
+    const strokeWidth = clamp(Number(s.fontStrokeWidth ?? 4.8), 0, 10);
+    const strokeColor = s.fontStrokeColor || '#000000';
+    const glowStrength = clamp(Number(s.fontGlowStrength ?? 1.0), 0, 2);
+    const customColors = Boolean(s.fontCustomColors);
+    const activeColor = s.fontColor || '#f4f7ff';
+    const pastColor = s.fontPastColor || '#cfe4ff';
+    const glowColor = s.fontGlowColor || '#9cc8ff';
+
+    const colorSig = customColors ? `${activeColor}|${pastColor}|${glowColor}` : this.theme.id;
+    const sig = `${colorSig}|${baseSize}|${s.fontStyle}|${s.fontFamily}|${weight}|${fontCase}|${letterSpacing}|${strokeWidth}|${strokeColor}|${glowStrength}|${this.effectiveScale}`;
     if (sig !== this.wordCacheSignature) {
       this.wordBitmapCache.clear();
       this.wordCacheSignature = sig;
@@ -3175,17 +4807,36 @@ export class StarVisualizer {
       this.wordBitmapCache.delete(oldestKey);
     }
 
+    const displayText = this._transformWordText(text);
     const fontSize = isCurrent ? baseSize : Math.round(baseSize * 0.82);
-    const stylePrefix = this.settings.fontStyle === 'italic' ? 'italic ' : '';
-    const fontSpec = `${stylePrefix}${isCurrent ? 600 : 400} ${fontSize}px ${this.settings.fontFamily}`;
+    const drawWeight = isCurrent ? weight : Math.max(300, weight - 200);
+    const stylePrefix = s.fontStyle === 'italic' ? 'italic ' : '';
+    const fontSpec = `${stylePrefix}${drawWeight} ${fontSize}px ${s.fontFamily}`;
 
     const off = document.createElement('canvas');
     const octx = off.getContext('2d');
     octx.font = fontSpec;
-    const metrics = octx.measureText(text);
-    const textW = Math.max(4, Math.ceil(metrics.width));
-    const padX = 14;
-    const padY = 12;
+
+    const useManualSpacing = Math.abs(letterSpacing) > 0.05;
+    let chars = null;
+    let charWidths = null;
+    let textW;
+    if (useManualSpacing) {
+      chars = Array.from(displayText);
+      charWidths = new Array(chars.length);
+      let totalW = 0;
+      for (let i = 0; i < chars.length; i++) {
+        const cw = octx.measureText(chars[i]).width;
+        charWidths[i] = cw;
+        totalW += cw + (i < chars.length - 1 ? letterSpacing : 0);
+      }
+      textW = Math.max(4, Math.ceil(totalW));
+    } else {
+      textW = Math.max(4, Math.ceil(octx.measureText(displayText).width));
+    }
+
+    const padX = Math.max(14, Math.ceil(10 + strokeWidth + glowStrength * 4));
+    const padY = Math.max(12, Math.ceil(8 + strokeWidth + glowStrength * 3));
     const logicalW = textW + padX * 2;
     const logicalH = Math.ceil(fontSize * 1.45) + padY * 2;
     const scale = this.effectiveScale || 1;
@@ -3199,18 +4850,39 @@ export class StarVisualizer {
     octx.lineJoin = 'round';
     octx.miterLimit = 2;
 
-    const cy = logicalH * 0.5;
-    if (isCurrent) {
-      octx.lineWidth = 7.4;
-      octx.strokeStyle = this.theme.wordStroke;
-      octx.strokeText(text, padX, cy);
-    }
-    octx.lineWidth = isCurrent ? 4.8 : 3.6;
-    octx.strokeStyle = isCurrent ? 'rgba(0, 0, 0, 0.92)' : 'rgba(0, 0, 0, 0.78)';
-    octx.strokeText(text, padX, cy);
+    const renderTextOp = (isStroke) => {
+      if (!useManualSpacing) {
+        if (isStroke) octx.strokeText(displayText, padX, cy);
+        else octx.fillText(displayText, padX, cy);
+        return;
+      }
+      let cursor = padX;
+      for (let i = 0; i < chars.length; i++) {
+        if (isStroke) octx.strokeText(chars[i], cursor, cy);
+        else octx.fillText(chars[i], cursor, cy);
+        cursor += charWidths[i] + letterSpacing;
+      }
+    };
 
-    octx.fillStyle = isCurrent ? '#ffffff' : this.theme.wordPastFill;
-    octx.fillText(text, padX, cy);
+    const cy = logicalH * 0.5;
+    if (isCurrent && glowStrength > 0.02) {
+      octx.lineWidth = strokeWidth + 2.6 * glowStrength + 2.0;
+      octx.strokeStyle = customColors
+        ? fastHexRgba(glowColor, clamp(0.32 * glowStrength, 0.05, 0.72))
+        : (glowStrength === 1.0 ? this.theme.wordStroke : fastHexRgba(this.theme.brand, clamp(0.28 * glowStrength, 0.04, 0.65)));
+      renderTextOp(true);
+    }
+
+    if (strokeWidth > 0.05) {
+      octx.lineWidth = isCurrent ? strokeWidth : Math.max(0.8, strokeWidth * 0.75);
+      octx.strokeStyle = fastHexRgba(strokeColor, isCurrent ? 0.94 : 0.80);
+      renderTextOp(true);
+    }
+
+    octx.fillStyle = customColors
+      ? (isCurrent ? activeColor : fastHexRgba(pastColor, 0.82))
+      : (isCurrent ? '#f4f7ff' : this.theme.wordPastFill);
+    renderTextOp(false);
 
     const entry = {
       canvas: off,

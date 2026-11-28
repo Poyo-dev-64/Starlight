@@ -88,6 +88,9 @@
               <option value="crimson">Crimson Nova (Rose Giant &amp; Ruby)</option>
               <option value="ocean">Abyssal Sapphire (Deep Navy &amp; Cyan)</option>
               <option value="monochrome">Silver Monochrome (Pure Black &amp; White)</option>
+              <option value="auto">Auto (Seamless Colour Cycle)</option>
+              <option value="disco">Disco (Beat-Drop Colour Shifts)</option>
+              <option value="christmas">Christmas (Red, Green &amp; Snowfall)</option>
             </select>
           </div>
 
@@ -110,6 +113,19 @@
             <div class="range-head"><span>Audio Reactivity</span><span id="val-audio" class="range-val">1.00×</span></div>
             <input id="opt-audio" type="range" min="0.0" max="2.0" step="0.05" value="1.0" />
           </label>
+
+          <div class="select-row">
+            <label for="opt-music-mode" class="select-label">Music Reaction Mode</label>
+            <select id="opt-music-mode" class="select-input">
+              <option value="full" selected>Full Mix (Balanced)</option>
+              <option value="bass">Bass &amp; Sub-Kick Only (Coral Red)</option>
+              <option value="guitar">Guitar Riffs &amp; Leads (Molten Gold)</option>
+              <option value="snare">Snares &amp; Claps (Electric Violet)</option>
+              <option value="hihat">Hi-Hats &amp; Cymbals (Glacial Cyan)</option>
+              <option value="vocals">Vocals &amp; Melody (Soft Rose)</option>
+              <option value="multiband">Multi-Band Spectrum (All Instruments)</option>
+            </select>
+          </div>
         </section>
 
         <section class="setting-card">
@@ -151,6 +167,16 @@
           <label class="toggle-row" for="opt-equator">
             <input id="opt-equator" type="checkbox" checked />
             <span>Celestial Equator</span>
+          </label>
+
+          <label class="toggle-row" for="opt-bloom-godrays">
+            <input id="opt-bloom-godrays" type="checkbox" checked />
+            <span>Bloom &amp; Godrays</span>
+          </label>
+
+          <label class="range-row" for="opt-bloom-strength">
+            <div class="range-head"><span>Bloom &amp; Godrays Strength</span><span id="val-bloom-strength" class="range-val">1.00×</span></div>
+            <input id="opt-bloom-strength" type="range" min="0.0" max="2.0" step="0.05" value="1.0" />
           </label>
 
           <label class="toggle-row" for="opt-show-names">
@@ -306,6 +332,80 @@
             <div class="btn-row">
               <label for="opt-font-file" class="pill-btn file-btn">Choose File…<input id="opt-font-file" type="file" accept=".ttf,.otf,.woff,.woff2" class="sr-file" /></label>
               <button id="btn-clear-font" class="pill-btn" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div class="select-row">
+            <label for="opt-font-weight" class="select-label">Font Weight</label>
+            <select id="opt-font-weight" class="select-input">
+              <option value="300">Light (300)</option>
+              <option value="400">Regular (400)</option>
+              <option value="500">Medium (500)</option>
+              <option value="600" selected>Semi-Bold (600)</option>
+              <option value="700">Bold (700)</option>
+              <option value="800">Extra-Bold (800)</option>
+            </select>
+          </div>
+
+          <div class="select-row">
+            <label for="opt-font-case" class="select-label">Letter Case</label>
+            <select id="opt-font-case" class="select-input">
+              <option value="none" selected>Original Case</option>
+              <option value="uppercase">UPPERCASE</option>
+              <option value="lowercase">lowercase</option>
+              <option value="capitalize">Title Case</option>
+            </select>
+          </div>
+
+          <label class="range-row" for="opt-font-spacing">
+            <div class="range-head"><span>Letter Spacing</span><span id="val-font-spacing" class="range-val">0.0px</span></div>
+            <input id="opt-font-spacing" type="range" min="-1.0" max="6.0" step="0.5" value="0" />
+          </label>
+
+          <label class="range-row" for="opt-font-stroke-width">
+            <div class="range-head"><span>Stroke Width</span><span id="val-font-stroke-width" class="range-val">4.8px</span></div>
+            <input id="opt-font-stroke-width" type="range" min="0.0" max="10.0" step="0.2" value="4.8" />
+          </label>
+
+          <div class="color-row">
+            <label for="opt-font-stroke-color" class="select-label">Stroke Colour</label>
+            <div class="color-input-wrap">
+              <span id="val-font-stroke-color" class="color-hex">#000000</span>
+              <input id="opt-font-stroke-color" class="color-input" type="color" value="#000000" />
+            </div>
+          </div>
+
+          <label class="range-row" for="opt-font-glow-strength">
+            <div class="range-head"><span>Text Glow Strength</span><span id="val-font-glow-strength" class="range-val">1.00×</span></div>
+            <input id="opt-font-glow-strength" type="range" min="0.0" max="2.0" step="0.05" value="1.0" />
+          </label>
+
+          <label class="toggle-row" for="opt-font-custom-colors">
+            <input id="opt-font-custom-colors" type="checkbox" />
+            <span>Custom Lyric Colours</span>
+          </label>
+
+          <div class="color-row">
+            <label for="opt-font-color" class="select-label">Active Word Colour</label>
+            <div class="color-input-wrap">
+              <span id="val-font-color" class="color-hex">#f4f7ff</span>
+              <input id="opt-font-color" class="color-input" type="color" value="#f4f7ff" />
+            </div>
+          </div>
+
+          <div class="color-row">
+            <label for="opt-font-past-color" class="select-label">Past Word Colour</label>
+            <div class="color-input-wrap">
+              <span id="val-font-past-color" class="color-hex">#cfe4ff</span>
+              <input id="opt-font-past-color" class="color-input" type="color" value="#cfe4ff" />
+            </div>
+          </div>
+
+          <div class="color-row">
+            <label for="opt-font-glow-color" class="select-label">Glow / Halo Colour</label>
+            <div class="color-input-wrap">
+              <span id="val-font-glow-color" class="color-hex">#9cc8ff</span>
+              <input id="opt-font-glow-color" class="color-input" type="color" value="#9cc8ff" />
             </div>
           </div>
         </section>

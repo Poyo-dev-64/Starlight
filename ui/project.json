@@ -18,7 +18,10 @@
           { "label": "Solar Amber (Warm Gold & Champagne)", "value": "amber" },
           { "label": "Crimson Nova (Rose Giant & Ruby)", "value": "crimson" },
           { "label": "Abyssal Sapphire (Deep Navy & Cyan)", "value": "ocean" },
-          { "label": "Silver Monochrome (Pure Black & White)", "value": "monochrome" }
+          { "label": "Silver Monochrome (Pure Black & White)", "value": "monochrome" },
+          { "label": "Auto (Seamless Colour Cycle)", "value": "auto" },
+          { "label": "Disco (Beat-Drop Colour Shifts)", "value": "disco" },
+          { "label": "Christmas (Red, Green & Snowfall)", "value": "christmas" }
         ],
         "order": 1,
         "text": "App Colour Theme",
@@ -266,6 +269,127 @@
         "text": "Romanize Non-Latin Lyrics",
         "type": "bool",
         "value": true
+      },
+      "showbloomgodrays": {
+        "order": 28,
+        "text": "Bloom & Godrays",
+        "type": "bool",
+        "value": true
+      },
+      "bloomstrength": {
+        "fraction": true,
+        "max": 2.0,
+        "min": 0.0,
+        "order": 29,
+        "precision": 2,
+        "step": 0.05,
+        "text": "Bloom & Godrays Strength",
+        "type": "slider",
+        "value": 1.0
+      },
+      "musicmode": {
+        "options": [
+          { "label": "Full Mix (Balanced)", "value": "full" },
+          { "label": "Bass & Sub-Kick Only (Coral Red)", "value": "bass" },
+          { "label": "Guitar Riffs & Leads (Molten Gold)", "value": "guitar" },
+          { "label": "Snares & Claps (Electric Violet)", "value": "snare" },
+          { "label": "Hi-Hats & Cymbals (Glacial Cyan)", "value": "hihat" },
+          { "label": "Vocals & Melody (Soft Rose)", "value": "vocals" },
+          { "label": "Multi-Band Spectrum (All Instruments)", "value": "multiband" }
+        ],
+        "order": 30,
+        "text": "Music Reaction Mode",
+        "type": "combo",
+        "value": "full"
+      },
+      "fontweight": {
+        "options": [
+          { "label": "Light (300)", "value": "300" },
+          { "label": "Regular (400)", "value": "400" },
+          { "label": "Medium (500)", "value": "500" },
+          { "label": "Semi-Bold (600)", "value": "600" },
+          { "label": "Bold (700)", "value": "700" },
+          { "label": "Extra-Bold (800)", "value": "800" }
+        ],
+        "order": 31,
+        "text": "Lyric Font Weight",
+        "type": "combo",
+        "value": "600"
+      },
+      "fontcase": {
+        "options": [
+          { "label": "Original Case", "value": "none" },
+          { "label": "UPPERCASE", "value": "uppercase" },
+          { "label": "lowercase", "value": "lowercase" },
+          { "label": "Title Case", "value": "capitalize" }
+        ],
+        "order": 32,
+        "text": "Lyric Letter Case",
+        "type": "combo",
+        "value": "none"
+      },
+      "fontletterspacing": {
+        "fraction": true,
+        "max": 6.0,
+        "min": -1.0,
+        "order": 33,
+        "precision": 1,
+        "step": 0.5,
+        "text": "Lyric Letter Spacing (px)",
+        "type": "slider",
+        "value": 0.0
+      },
+      "fontstrokewidth": {
+        "fraction": true,
+        "max": 10.0,
+        "min": 0.0,
+        "order": 34,
+        "precision": 1,
+        "step": 0.2,
+        "text": "Lyric Stroke Width (px)",
+        "type": "slider",
+        "value": 4.8
+      },
+      "fontstrokecolor": {
+        "order": 35,
+        "text": "Lyric Stroke Colour",
+        "type": "color",
+        "value": "0 0 0"
+      },
+      "fontglowstrength": {
+        "fraction": true,
+        "max": 2.0,
+        "min": 0.0,
+        "order": 36,
+        "precision": 2,
+        "step": 0.05,
+        "text": "Lyric Text Glow Strength",
+        "type": "slider",
+        "value": 1.0
+      },
+      "fontcustomcolors": {
+        "order": 37,
+        "text": "Custom Lyric Colours",
+        "type": "bool",
+        "value": false
+      },
+      "fontcolor": {
+        "order": 38,
+        "text": "Active Word Colour",
+        "type": "color",
+        "value": "0.96 0.97 1"
+      },
+      "fontpastcolor": {
+        "order": 39,
+        "text": "Past Word Colour",
+        "type": "color",
+        "value": "0.81 0.89 1"
+      },
+      "fontglowcolor": {
+        "order": 40,
+        "text": "Lyric Glow / Halo Colour",
+        "type": "color",
+        "value": "0.61 0.78 1"
       }
     },
     "supportsaudioprocessing": true

@@ -1,5 +1,5 @@
 import { CONSTELLATIONS } from './constellations.js';
-import { COLOR_THEMES, StarVisualizer } from './visualizer.js';
+import { COLOR_THEMES, MUSIC_MODES, StarVisualizer } from './visualizer.js';
 import { romanizeLyricsPayload } from './romanize.js';
 import {
   DEFAULT_LYRIC_HIERARCHY,
@@ -86,6 +86,7 @@ const DEFAULT_SETTINGS = {
   effectsIntensity: 1.0,
   lineOpacity: 1.0,
   audioReactivity: 1.0,
+  musicMode: 'full',
   zoom: 1.0,
   softWordLimit: 16,
   rotationSpeed: 1.0,
@@ -100,6 +101,8 @@ const DEFAULT_SETTINGS = {
   showDeepSky: true,
   showSatellites: true,
   showEquator: true,
+  showBloomGodrays: true,
+  bloomStrength: 1.0,
   instrumentalMode: true,
   hoverInspector: true,
   proportionalSizes: false,
@@ -119,6 +122,16 @@ const DEFAULT_SETTINGS = {
   alwaysOnTop: false,
   fontPreset: 'system',
   customFontName: '',
+  fontWeight: 600,
+  fontCase: 'none',
+  fontLetterSpacing: 0.0,
+  fontStrokeWidth: 4.8,
+  fontStrokeColor: '#000000',
+  fontGlowStrength: 1.0,
+  fontCustomColors: false,
+  fontColor: '#f4f7ff',
+  fontPastColor: '#cfe4ff',
+  fontGlowColor: '#9cc8ff',
 };
 
 const tauri = window.__TAURI__ || null;
@@ -180,6 +193,7 @@ const optLines = document.getElementById('opt-lines');
 const valLines = document.getElementById('val-lines');
 const optAudio = document.getElementById('opt-audio');
 const valAudio = document.getElementById('val-audio');
+const optMusicMode = document.getElementById('opt-music-mode');
 const optWordSize = document.getElementById('opt-word-size');
 const valWordSize = document.getElementById('val-word-size');
 const optLyricDecay = document.getElementById('opt-lyric-decay');
@@ -203,6 +217,9 @@ const optRomanize = document.getElementById('opt-romanize');
 const optDeepSky = document.getElementById('opt-deep-sky');
 const optSatellites = document.getElementById('opt-satellites');
 const optEquator = document.getElementById('opt-equator');
+const optBloomGodrays = document.getElementById('opt-bloom-godrays');
+const optBloomStrength = document.getElementById('opt-bloom-strength');
+const valBloomStrength = document.getElementById('val-bloom-strength');
 const optInstrumental = document.getElementById('opt-instrumental');
 const optHoverInspector = document.getElementById('opt-hover-inspector');
 const optProportionalSizes = document.getElementById('opt-proportional-sizes');
@@ -242,6 +259,23 @@ const optCustomFontName = document.getElementById('opt-custom-font-name');
 const optFontFile = document.getElementById('opt-font-file');
 const valFontFile = document.getElementById('val-font-file');
 const btnClearFont = document.getElementById('btn-clear-font');
+const optFontWeight = document.getElementById('opt-font-weight');
+const optFontCase = document.getElementById('opt-font-case');
+const optFontSpacing = document.getElementById('opt-font-spacing');
+const valFontSpacing = document.getElementById('val-font-spacing');
+const optFontStrokeWidth = document.getElementById('opt-font-stroke-width');
+const valFontStrokeWidth = document.getElementById('val-font-stroke-width');
+const optFontStrokeColor = document.getElementById('opt-font-stroke-color');
+const valFontStrokeColor = document.getElementById('val-font-stroke-color');
+const optFontGlowStrength = document.getElementById('opt-font-glow-strength');
+const valFontGlowStrength = document.getElementById('val-font-glow-strength');
+const optFontCustomColors = document.getElementById('opt-font-custom-colors');
+const optFontColor = document.getElementById('opt-font-color');
+const valFontColor = document.getElementById('val-font-color');
+const optFontPastColor = document.getElementById('opt-font-past-color');
+const valFontPastColor = document.getElementById('val-font-past-color');
+const optFontGlowColor = document.getElementById('opt-font-glow-color');
+const valFontGlowColor = document.getElementById('val-font-glow-color');
 const btnResetDefaults = document.getElementById('btn-reset-defaults');
 
 const DEMO_LINES = [
@@ -413,8 +447,44 @@ const state = {
   weKickEnv: 0,
   weLastKickMs: 0,
   weInstEnv: 0,
+  weSnareAvg: 0.01,
+  wePrevSnare: 0,
+  weSnareEnv: 0,
+  weLastSnareMs: 0,
+  weHihatAvg: 0.008,
+  wePrevHihat: 0,
+  weHihatEnv: 0,
+  weLastHihatMs: 0,
+  weDropBaseline: 0.05,
+  weLastDropMs: 0,
+  weDropEnv: 0,
+  weAgcRms: 0.08,
+  weAgcGain: 1.0,
+  weSpecHist: Array.from({ length: 7 }, () => new Float32Array(64)),
+  weSpecHistIdx: 0,
+  weSpecFramesSeen: 0,
+  weMagTot: new Float32Array(64),
+  weCenterMask: new Float32Array(64),
+  weHarm: new Float32Array(64),
+  wePerc: new Float32Array(64),
+  wePrevPerc: new Float32Array(64),
+  weMedianTmp: new Float32Array(7),
+  lastDynamicHudSyncMs: 0,
   weLyricsCache: new Map(),
-  audioLevels: { bass: 0, mid: 0, treble: 0, rms: 0, beat: 0, kick: 0, instrumental: 0 },
+  audioLevels: {
+    bass: 0,
+    mid: 0,
+    treble: 0,
+    rms: 0,
+    beat: 0,
+    kick: 0,
+    instrumental: 0,
+    guitar: 0,
+    snare: 0,
+    hihat: 0,
+    vocal: 0,
+    drop: 0,
+  },
 };
 
 let hudTimer = null;
@@ -569,10 +639,12 @@ function resolveFontSpec(s) {
   return { fontFamily: preset.family, fontStyle: preset.style };
 }
 
-function applyThemeCssVariables(themeId) {
-  const theme = COLOR_THEMES[themeId] || COLOR_THEMES.starlight;
-  if (state.appliedThemeId === theme.id) return;
-  state.appliedThemeId = theme.id;
+function applyThemeCssVariables(themeOrId) {
+  const isObj = themeOrId && typeof themeOrId === 'object';
+  const theme = isObj ? themeOrId : (COLOR_THEMES[themeOrId] || COLOR_THEMES.starlight);
+  const sig = isObj ? `${theme.id}:${theme.brand}:${theme.bg}` : theme.id;
+  if (state.appliedThemeId === sig) return;
+  state.appliedThemeId = sig;
 
   const rootStyle = document.documentElement.style;
   rootStyle.setProperty('--bg', theme.bg);
@@ -703,15 +775,64 @@ function setSyncOffset(nextSec, announce = false, persist = true) {
   if (announce) showToast(`Lyric offset: ${valOffset.textContent}`);
 }
 
+function weColorToHex(val, fallback = '#ffffff') {
+  if (typeof val !== 'string') return fallback;
+  const trimmed = val.trim();
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed.toLowerCase();
+  const parts = trimmed.split(/\s+/).map(Number);
+  if (parts.length >= 3 && parts.every((n) => Number.isFinite(n))) {
+    const toHex = (c) => Math.max(0, Math.min(255, Math.round(c * 255))).toString(16).padStart(2, '0');
+    return `#${toHex(parts[0])}${toHex(parts[1])}${toHex(parts[2])}`;
+  }
+  return fallback;
+}
+
 function applySettingsToApp(persist = true) {
   const s = state.settings;
   const themeId = COLOR_THEMES[s.colorTheme] ? s.colorTheme : 'starlight';
   s.colorTheme = themeId;
+  const musicMode = MUSIC_MODES[s.musicMode] ? s.musicMode : 'full';
+  s.musicMode = musicMode;
+  const bloomStrength = Math.max(0, Math.min(2, Number(s.bloomStrength ?? 1.0)));
+  s.bloomStrength = bloomStrength;
+  const fontWeight = Math.max(300, Math.min(800, Math.round((Number(s.fontWeight) || 600) / 100) * 100));
+  s.fontWeight = fontWeight;
+  const fontCase = ['none', 'uppercase', 'lowercase', 'capitalize'].includes(s.fontCase) ? s.fontCase : 'none';
+  s.fontCase = fontCase;
+  const fontLetterSpacing = Math.max(-1, Math.min(6, Number(s.fontLetterSpacing ?? 0)));
+  s.fontLetterSpacing = fontLetterSpacing;
+  const fontStrokeWidth = Math.max(0, Math.min(10, Number(s.fontStrokeWidth ?? 4.8)));
+  s.fontStrokeWidth = fontStrokeWidth;
+  const fontStrokeColor = weColorToHex(s.fontStrokeColor, '#000000');
+  s.fontStrokeColor = fontStrokeColor;
+  const fontGlowStrength = Math.max(0, Math.min(2, Number(s.fontGlowStrength ?? 1.0)));
+  s.fontGlowStrength = fontGlowStrength;
+  const fontCustomColors = Boolean(s.fontCustomColors);
+  s.fontCustomColors = fontCustomColors;
+  const fontColor = weColorToHex(s.fontColor, '#f4f7ff');
+  s.fontColor = fontColor;
+  const fontPastColor = weColorToHex(s.fontPastColor, '#cfe4ff');
+  s.fontPastColor = fontPastColor;
+  const fontGlowColor = weColorToHex(s.fontGlowColor, '#9cc8ff');
+  s.fontGlowColor = fontGlowColor;
   const { fontFamily, fontStyle } = resolveFontSpec(s);
 
-  applyThemeCssVariables(themeId);
-  document.documentElement.style.setProperty('--font-family', fontFamily);
-  document.documentElement.style.setProperty('--font-style', fontStyle);
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--font-family', fontFamily);
+  rootStyle.setProperty('--font-style', fontStyle);
+  rootStyle.setProperty('--lyric-weight', String(fontWeight));
+  rootStyle.setProperty('--lyric-spacing', `${fontLetterSpacing.toFixed(1)}px`);
+  rootStyle.setProperty('--lyric-transform', fontCase);
+  rootStyle.setProperty('--lyric-stroke-color', fontStrokeColor);
+  rootStyle.setProperty('--lyric-stroke-width', `${(fontStrokeWidth * 0.25).toFixed(2)}px`);
+  rootStyle.setProperty('--lyric-color', fontCustomColors ? fontColor : '#f4f7ff');
+  rootStyle.setProperty('--lyric-past-color', fontCustomColors ? fontPastColor : 'rgba(235, 242, 255, 0.88)');
+  rootStyle.setProperty(
+    '--lyric-glow',
+    fontGlowStrength <= 0.02
+      ? 'transparent'
+      : (fontCustomColors ? fontGlowColor : 'var(--word-glow)')
+  );
 
   visualizer.applySettings({
     colorTheme: themeId,
@@ -719,6 +840,7 @@ function applySettingsToApp(persist = true) {
     effectsIntensity: s.effectsIntensity,
     lineOpacity: s.lineOpacity,
     audioReactivity: s.audioReactivity,
+    musicMode,
     zoom: s.zoom,
     rotationSpeed: s.rotationSpeed,
     wordFontSize: s.wordFontSize,
@@ -726,14 +848,31 @@ function applySettingsToApp(persist = true) {
     wordEffect: s.wordEffect || 'rise',
     fontFamily,
     fontStyle,
+    fontWeight,
+    fontCase,
+    fontLetterSpacing,
+    fontStrokeWidth,
+    fontStrokeColor,
+    fontGlowStrength,
+    fontCustomColors,
+    fontColor,
+    fontPastColor,
+    fontGlowColor,
     showDeepSky: s.showDeepSky,
     showSatellites: s.showSatellites,
     showEquator: s.showEquator,
+    showBloomGodrays: s.showBloomGodrays,
+    bloomStrength,
     instrumentalMode: s.instrumentalMode,
     hoverInspector: s.hoverInspector,
     proportionalSizes: s.proportionalSizes,
     freeExplore: s.freeExplore,
   });
+  if (themeId === 'auto' || themeId === 'disco') {
+    applyThemeCssVariables(visualizer.getDynamicThemeCss?.() || themeId);
+  } else {
+    applyThemeCssVariables(themeId);
+  }
   visualizer.showLabels = s.showLabels;
   document.body.classList.toggle('free-explore', Boolean(s.freeExplore));
   document.body.classList.toggle('show-player-controls', Boolean(s.showPlayerControls));
@@ -749,6 +888,7 @@ function applySettingsToApp(persist = true) {
   valLines.textContent = `${s.lineOpacity.toFixed(2)}×`;
   optAudio.value = String(s.audioReactivity);
   valAudio.textContent = `${s.audioReactivity.toFixed(2)}×`;
+  if (optMusicMode) optMusicMode.value = musicMode;
   optWordSize.value = String(s.wordFontSize);
   valWordSize.textContent = `${s.wordFontSize}px`;
   optLyricDecay.value = String(s.lyricDecaySec ?? 2.5);
@@ -771,6 +911,12 @@ function applySettingsToApp(persist = true) {
   optDeepSky.checked = Boolean(s.showDeepSky);
   optSatellites.checked = Boolean(s.showSatellites);
   if (optEquator) optEquator.checked = Boolean(s.showEquator);
+  if (optBloomGodrays) optBloomGodrays.checked = Boolean(s.showBloomGodrays);
+  if (optBloomStrength) {
+    optBloomStrength.value = String(bloomStrength);
+    if (valBloomStrength) valBloomStrength.textContent = `${bloomStrength.toFixed(2)}×`;
+    optBloomStrength.disabled = !s.showBloomGodrays;
+  }
   optInstrumental.checked = Boolean(s.instrumentalMode);
   optHoverInspector.checked = Boolean(s.hoverInspector);
   optProportionalSizes.checked = Boolean(s.proportionalSizes);
@@ -784,6 +930,32 @@ function applySettingsToApp(persist = true) {
     optCustomFontName.value = s.customFontName || '';
   }
   valFontFile.textContent = state.customFontLoadedName || 'None';
+  if (optFontWeight) optFontWeight.value = String(fontWeight);
+  if (optFontCase) optFontCase.value = fontCase;
+  if (optFontSpacing) optFontSpacing.value = String(fontLetterSpacing);
+  if (valFontSpacing) valFontSpacing.textContent = `${fontLetterSpacing.toFixed(1)}px`;
+  if (optFontStrokeWidth) optFontStrokeWidth.value = String(fontStrokeWidth);
+  if (valFontStrokeWidth) valFontStrokeWidth.textContent = `${fontStrokeWidth.toFixed(1)}px`;
+  if (optFontStrokeColor) optFontStrokeColor.value = fontStrokeColor;
+  if (valFontStrokeColor) valFontStrokeColor.textContent = fontStrokeColor;
+  if (optFontGlowStrength) optFontGlowStrength.value = String(fontGlowStrength);
+  if (valFontGlowStrength) valFontGlowStrength.textContent = `${fontGlowStrength.toFixed(2)}×`;
+  if (optFontCustomColors) optFontCustomColors.checked = fontCustomColors;
+  if (optFontColor) {
+    optFontColor.value = fontColor;
+    optFontColor.disabled = !fontCustomColors;
+  }
+  if (valFontColor) valFontColor.textContent = fontColor;
+  if (optFontPastColor) {
+    optFontPastColor.value = fontPastColor;
+    optFontPastColor.disabled = !fontCustomColors;
+  }
+  if (valFontPastColor) valFontPastColor.textContent = fontPastColor;
+  if (optFontGlowColor) {
+    optFontGlowColor.value = fontGlowColor;
+    optFontGlowColor.disabled = !fontCustomColors;
+  }
+  if (valFontGlowColor) valFontGlowColor.textContent = fontGlowColor;
   if (optSyncOffset) optSyncOffset.value = String(state.syncOffsetSec);
   valOffset.textContent = formatOffsetLabel(state.syncOffsetSec);
   syncAllSliders();
@@ -1582,6 +1754,30 @@ function tick() {
     updatePlayerProgress(demoTime, 17.5, nowMs);
     rf.isPlaying = true;
     rf.hasSyncedLyrics = true;
+
+    // Synthesize musical multi-band demo pulses so every reaction mode & Disco beat-drop works in Demo Mode
+    const beatPhase = (demoTime * 2.0) % 1; // 120 BPM
+    const barBeat = Math.floor(demoTime * 2.0) % 4;
+    const kickPulse = Math.pow(Math.max(0, 1 - beatPhase * 3.4), 2.2);
+    const snarePulse = (barBeat === 1 || barBeat === 3) ? Math.pow(Math.max(0, 1 - beatPhase * 4.2), 2.0) : 0.08;
+    const hatPhase = (demoTime * 4.0) % 1;
+    const hihatPulse = Math.pow(Math.max(0, 1 - hatPhase * 5.0), 1.8) * 0.72;
+    const guitarWave = 0.34 + 0.36 * Math.max(0, Math.sin(demoTime * 3.1) * Math.cos(demoTime * 1.3));
+    const vocalWave = lyric.activeWordIndex >= 0 ? 0.55 + 0.30 * Math.sin(demoTime * 5.2) : 0.14;
+    const dropWindow = (demoTime % 4.0) < 0.22 && demoTime > 0.2 ? 0.92 : 0.0;
+    const al = state.audioLevels;
+    al.bass = 0.26 + kickPulse * 0.62;
+    al.kick = kickPulse * 0.92;
+    al.beat = Math.max(kickPulse * 0.85, snarePulse * 0.6);
+    al.mid = 0.25 + guitarWave * 0.45;
+    al.treble = 0.20 + hihatPulse * 0.55;
+    al.rms = 0.28 + kickPulse * 0.35 + guitarWave * 0.2;
+    al.instrumental = 0.24 + guitarWave * 0.52 + kickPulse * 0.22;
+    al.guitar = guitarWave;
+    al.snare = snarePulse;
+    al.hihat = hihatPulse;
+    al.vocal = vocalWave;
+    al.drop = dropWindow;
   } else {
     const isPlaying = state.media.hasSession && state.media.status === 'Playing';
     const hasSynced = Boolean(state.lyrics.synced && state.lyrics.lines?.length);
@@ -1619,6 +1815,15 @@ function tick() {
 
   rf.bottomClearY = state.cachedBottomClearY;
   visualizer.render(rf);
+
+  if (
+    (state.settings.colorTheme === 'auto' || state.settings.colorTheme === 'disco') &&
+    nowMs - state.lastDynamicHudSyncMs >= 240
+  ) {
+    state.lastDynamicHudSyncMs = nowMs;
+    const dynCss = visualizer.getDynamicThemeCss?.();
+    if (dynCss) applyThemeCssVariables(dynCss);
+  }
 
   // Free Explore: keep Fact Card and dropdown synced with whichever constellation is centered
   if (state.settings.freeExplore) {
@@ -1661,6 +1866,9 @@ function toggleDemo() {
     state.demoStartMs = performance.now();
     showToast('Demo mode active');
   } else {
+    const al = state.audioLevels;
+    al.bass = 0; al.mid = 0; al.treble = 0; al.rms = 0; al.beat = 0; al.kick = 0;
+    al.instrumental = 0; al.guitar = 0; al.snare = 0; al.hihat = 0; al.vocal = 0; al.drop = 0;
     showToast('Demo mode off');
   }
   updateHudText();
@@ -1974,6 +2182,14 @@ function wireControls() {
     state.settings.audioReactivity = parseFloat(optAudio.value);
     applySettingsToApp(true);
   });
+  if (optMusicMode) {
+    optMusicMode.addEventListener('change', () => {
+      state.settings.musicMode = optMusicMode.value;
+      applySettingsToApp(true);
+      const label = MUSIC_MODES[optMusicMode.value]?.label || optMusicMode.value;
+      showToast(`Music Mode: ${label}`);
+    });
+  }
   optWordSize.addEventListener('input', () => {
     state.settings.wordFontSize = parseInt(optWordSize.value, 10);
     applySettingsToApp(true);
@@ -2065,6 +2281,20 @@ function wireControls() {
       state.settings.showEquator = optEquator.checked;
       applySettingsToApp(true);
       showToast(state.settings.showEquator ? 'Celestial equator shown' : 'Celestial equator hidden');
+    });
+  }
+
+  if (optBloomGodrays) {
+    optBloomGodrays.addEventListener('change', () => {
+      state.settings.showBloomGodrays = optBloomGodrays.checked;
+      applySettingsToApp(true);
+      showToast(state.settings.showBloomGodrays ? 'Bloom & godrays enabled' : 'Bloom & godrays disabled');
+    });
+  }
+  if (optBloomStrength) {
+    optBloomStrength.addEventListener('input', () => {
+      state.settings.bloomStrength = parseFloat(optBloomStrength.value);
+      applySettingsToApp(true);
     });
   }
 
@@ -2167,6 +2397,68 @@ function wireControls() {
     }
     applySettingsToApp(true);
   });
+
+  if (optFontWeight) {
+    optFontWeight.addEventListener('change', () => {
+      state.settings.fontWeight = parseInt(optFontWeight.value, 10) || 600;
+      applySettingsToApp(true);
+    });
+  }
+  if (optFontCase) {
+    optFontCase.addEventListener('change', () => {
+      state.settings.fontCase = optFontCase.value;
+      applySettingsToApp(true);
+    });
+  }
+  if (optFontSpacing) {
+    optFontSpacing.addEventListener('input', () => {
+      state.settings.fontLetterSpacing = parseFloat(optFontSpacing.value) || 0;
+      applySettingsToApp(true);
+    });
+  }
+  if (optFontStrokeWidth) {
+    optFontStrokeWidth.addEventListener('input', () => {
+      state.settings.fontStrokeWidth = parseFloat(optFontStrokeWidth.value) || 0;
+      applySettingsToApp(true);
+    });
+  }
+  if (optFontStrokeColor) {
+    optFontStrokeColor.addEventListener('input', () => {
+      state.settings.fontStrokeColor = optFontStrokeColor.value;
+      applySettingsToApp(true);
+    });
+  }
+  if (optFontGlowStrength) {
+    optFontGlowStrength.addEventListener('input', () => {
+      state.settings.fontGlowStrength = parseFloat(optFontGlowStrength.value) || 0;
+      applySettingsToApp(true);
+    });
+  }
+  if (optFontCustomColors) {
+    optFontCustomColors.addEventListener('change', () => {
+      state.settings.fontCustomColors = optFontCustomColors.checked;
+      applySettingsToApp(true);
+      showToast(state.settings.fontCustomColors ? 'Custom lyric colours enabled' : 'Using theme lyric colours');
+    });
+  }
+  if (optFontColor) {
+    optFontColor.addEventListener('input', () => {
+      state.settings.fontColor = optFontColor.value;
+      applySettingsToApp(true);
+    });
+  }
+  if (optFontPastColor) {
+    optFontPastColor.addEventListener('input', () => {
+      state.settings.fontPastColor = optFontPastColor.value;
+      applySettingsToApp(true);
+    });
+  }
+  if (optFontGlowColor) {
+    optFontGlowColor.addEventListener('input', () => {
+      state.settings.fontGlowColor = optFontGlowColor.value;
+      applySettingsToApp(true);
+    });
+  }
 
   optFontFile.addEventListener('change', async () => {
     const file = optFontFile.files?.[0];
@@ -2341,52 +2633,220 @@ async function lookupBrowserLyrics(force = false) {
   applyLyricsUpdate(result);
 }
 
+function weMedianSmall(arr, len) {
+  for (let i = 1; i < len; i++) {
+    const key = arr[i];
+    let j = i;
+    while (j > 0 && arr[j - 1] > key) {
+      arr[j] = arr[j - 1];
+      j--;
+    }
+    arr[j] = key;
+  }
+  return arr[len >> 1];
+}
+
+function weBandSfm(arr, lo, hi) {
+  const count = hi - lo + 1;
+  if (count <= 0) return 0;
+  let logSum = 0;
+  let arithSum = 0;
+  for (let k = lo; k <= hi; k++) {
+    const p = arr[k] * arr[k] + 1e-8;
+    logSum += Math.log(p);
+    arithSum += p;
+  }
+  const arithMean = arithSum / count;
+  if (arithMean <= 4e-8) return 0;
+  return Math.max(0, Math.min(1, Math.exp(logSum / count) / arithMean));
+}
+
+function weBandSuperFlux(curr, prev, lo, hi) {
+  let sq = 0;
+  for (let k = lo; k <= hi; k++) {
+    const pm = prev[k];
+    const pl = k > 0 ? prev[k - 1] : pm;
+    const pr = k < 63 ? prev[k + 1] : pm;
+    const localMax = pm > pl ? (pm > pr ? pm : pr) : (pl > pr ? pl : pr);
+    const d = curr[k] - localMax;
+    if (d > 0) sq += d * d;
+  }
+  return Math.sqrt(sq / Math.max(1, hi - lo + 1));
+}
+
 function handleWallpaperAudioArray(audioArray) {
   if (!audioArray || audioArray.length === 0) return;
   // Wallpaper Engine delivers 128 floats: 0..63 left channel, 64..127 right channel
   const len = audioArray.length;
   const half = Math.min(64, (len >> 1) || len);
   const hasStereo = len >= half * 2;
-  let subSum = 0;
-  let bass = 0;
-  let mid = 0;
-  let treble = 0;
-  let sideInst = 0;
-  let airSum = 0;
-  let total = 0;
 
+  // 1. Noise-gated pre-processing AGC normalization so quiet and loud tracks react consistently
+  let rawSum = 0;
   for (let i = 0; i < half; i++) {
     let l = audioArray[i] || 0;
     if (l < 0) l = 0;
     else if (l > 1.5) l = 1.5;
-
     let v = l;
     if (hasStereo) {
       let r = audioArray[i + half] || 0;
       if (r < 0) r = 0;
       else if (r > 1.5) r = 1.5;
       v = (l + r) * 0.5;
-      if (i >= 4 && i < 48) {
-        sideInst += Math.abs(l - r);
-      }
+    }
+    rawSum += v;
+  }
+  const rawAvg = rawSum / Math.max(1, half);
+  if (rawAvg > 0.004) {
+    const envAlpha = rawAvg > state.weAgcRms ? 0.18 : 0.035;
+    state.weAgcRms = state.weAgcRms * (1 - envAlpha) + rawAvg * envAlpha;
+    const desiredGain = Math.max(0.45, Math.min(5.5, 0.16 / Math.max(0.005, state.weAgcRms)));
+    const gainAlpha = desiredGain < state.weAgcGain ? 0.28 : 0.045;
+    state.weAgcGain = state.weAgcGain * (1 - gainAlpha) + desiredGain * gainAlpha;
+  } else {
+    state.weAgcRms = state.weAgcRms * 0.96 + 0.08 * 0.04;
+    state.weAgcGain = state.weAgcGain * 0.96 + 0.04;
+  }
+  const agcGain = state.weAgcGain;
+
+  const magTot = state.weMagTot;
+  const centerMask = state.weCenterMask;
+  const histRow = state.weSpecHist[state.weSpecHistIdx];
+
+  let bassSum = 0;
+  let midSum = 0;
+  let trebleSum = 0;
+  let total = 0;
+
+  for (let i = 0; i < half; i++) {
+    let l = audioArray[i] || 0;
+    if (l < 0) l = 0;
+    else if (l > 1.5) l = 1.5;
+    l *= agcGain;
+    l = l / (1 + 0.15 * l);
+
+    let v = l;
+    let cm = 1.0;
+    if (hasStereo) {
+      let r = audioArray[i + half] || 0;
+      if (r < 0) r = 0;
+      else if (r > 1.5) r = 1.5;
+      r *= agcGain;
+      r = r / (1 + 0.15 * r);
+      v = (l + r) * 0.5;
+      const side = Math.abs(l - r) * 0.5;
+      const c = Math.max(0, Math.min(1, (v - side) / (v + side + 1e-4)));
+      cm = c * c;
     }
 
+    magTot[i] = v;
+    histRow[i] = v;
+    centerMask[i] = cm;
+
     total += v;
-    if (i < 3) subSum += v;
-    if (i < 6) bass += v;
-    else if (i < 28) mid += v;
-    else treble += v;
-    if (i >= 32) airSum += v;
+    if (i < 6) bassSum += v;
+    else if (i < 28) midSum += v;
+    else trebleSum += v;
   }
 
-  const nSub = Math.min(1, (subSum / 3) * 2.0);
-  const nBass = Math.min(1, (bass / 6) * 1.8);
-  const nMid = Math.min(1, (mid / 22) * 2.2);
-  const nTreble = Math.min(1, (treble / Math.max(1, half - 28)) * 2.6);
+  state.weSpecFramesSeen = Math.min(7, state.weSpecFramesSeen + 1);
+  state.weSpecHistIdx = (state.weSpecHistIdx + 1) % 7;
+
+  // 2. Causal HPSS over 7 time frames & 5 frequency bins
+  const harm = state.weHarm;
+  const perc = state.wePerc;
+  const tmp = state.weMedianTmp;
+  const hLen = state.weSpecFramesSeen;
+  for (let k = 0; k < half; k++) {
+    for (let t = 0; t < hLen; t++) {
+      tmp[t] = state.weSpecHist[t][k];
+    }
+    const hMed = weMedianSmall(tmp, hLen);
+
+    const vLo = k > 2 ? k - 2 : 0;
+    const vHi = k + 2 < half ? k + 2 : half - 1;
+    let vLen = 0;
+    for (let fk = vLo; fk <= vHi; fk++) {
+      tmp[vLen++] = magTot[fk];
+    }
+    const pMed = weMedianSmall(tmp, vLen);
+
+    const h2 = hMed * hMed;
+    const p2 = pMed * pMed;
+    const denom = h2 + p2 + 1e-8;
+    const tot = magTot[k];
+    harm[k] = tot * (h2 / denom);
+    perc[k] = tot * (p2 / denom);
+  }
+
+  const hiIdx = half - 1;
+  const kickLo = 0;
+  const kickHi = Math.min(3, hiIdx);
+  const kickFlux = weBandSuperFlux(perc, state.wePrevPerc, kickLo, kickHi);
+  let kickPerc = 0;
+  for (let k = kickLo; k <= kickHi; k++) kickPerc += perc[k] * perc[k];
+  kickPerc = Math.sqrt(kickPerc / Math.max(1, kickHi - kickLo + 1));
+
+  const snareBodyLo = Math.min(4, hiIdx);
+  const snareBodyHi = Math.min(9, hiIdx);
+  const snareCrackLo = Math.min(18, hiIdx);
+  const snareCrackHi = Math.min(38, hiIdx);
+  let snareBody = 0;
+  for (let k = snareBodyLo; k <= snareBodyHi; k++) snareBody += perc[k] * perc[k];
+  snareBody = Math.sqrt(snareBody / Math.max(1, snareBodyHi - snareBodyLo + 1));
+  let snareCrack = 0;
+  for (let k = snareCrackLo; k <= snareCrackHi; k++) snareCrack += perc[k] * perc[k];
+  snareCrack = Math.sqrt(snareCrack / Math.max(1, snareCrackHi - snareCrackLo + 1));
+  const snareSpecFlux = weBandSuperFlux(perc, state.wePrevPerc, snareCrackLo, snareCrackHi);
+  const snareSfm = weBandSfm(magTot, snareCrackLo, snareCrackHi);
+
+  const isSnareSpill = snareCrack > kickPerc * 1.15 && snareSfm > 0.22;
+  const nSub = isSnareSpill ? 0 : Math.min(1, kickPerc * 2.2 + kickFlux * 2.4);
+
+  const wireWeight = Math.max(0, Math.min(1, (snareSfm - 0.10) * 2.6));
+  const kickDominates = kickPerc > snareCrack * 2.6 && snareSfm < 0.25;
+  const nSnare = kickDominates
+    ? 0
+    : Math.min(1, (snareCrack * 2.6 + snareSpecFlux * 3.0) * wireWeight + snareBody * 1.1 * wireWeight);
+
+  const hatLo = Math.min(38, hiIdx);
+  let hatPerc = 0;
+  for (let k = hatLo; k <= hiIdx; k++) hatPerc += perc[k] * perc[k];
+  hatPerc = Math.sqrt(hatPerc / Math.max(1, hiIdx - hatLo + 1));
+  const hatSpecFlux = weBandSuperFlux(perc, state.wePrevPerc, hatLo, hiIdx);
+  const hatSfm = weBandSfm(magTot, hatLo, hiIdx);
+  const hatWeight = Math.max(0, Math.min(1, (hatSfm - 0.12) * 2.4));
+  const nHihat = Math.min(1, (hatPerc * 3.0 + hatSpecFlux * 3.2) * hatWeight);
+
+  const vocLo = Math.min(4, hiIdx);
+  const vocHi = Math.min(26, hiIdx);
+  let vocSq = 0;
+  for (let k = vocLo; k <= vocHi; k++) {
+    const vb = harm[k] * centerMask[k];
+    vocSq += vb * vb;
+  }
+  const vocSfm = weBandSfm(harm, vocLo, vocHi);
+  const vocTonality = Math.max(0.15, Math.min(1, 1 - 0.85 * vocSfm));
+  const nVocal = Math.min(1, Math.sqrt(vocSq / Math.max(1, vocHi - vocLo + 1)) * 2.6 * vocTonality);
+
+  const gtrLo = Math.min(3, hiIdx);
+  const gtrHi = Math.min(30, hiIdx);
+  let gtrSq = 0;
+  for (let k = gtrLo; k <= gtrHi; k++) {
+    const gb = harm[k] * (1 - centerMask[k]);
+    gtrSq += gb * gb;
+  }
+  const gtrSfm = weBandSfm(harm, gtrLo, gtrHi);
+  const gtrTonality = Math.max(0.15, Math.min(1, 1 - 0.80 * gtrSfm));
+  const nGuitar = Math.min(1, Math.sqrt(gtrSq / Math.max(1, gtrHi - gtrLo + 1)) * 2.8 * gtrTonality);
+
+  state.wePrevPerc.set(perc);
+
+  const nBass = Math.min(1, (bassSum / 6) * 1.8);
+  const nMid = Math.min(1, (midSum / 22) * 2.2);
+  const nTreble = Math.min(1, (trebleSum / Math.max(1, half - 28)) * 2.6);
   const nRms = Math.min(1, (total / half) * 2.0);
-  const nSide = hasStereo ? Math.min(1, (sideInst / Math.max(1, Math.min(44, half - 4))) * 3.8) : 0;
-  const nAir = Math.min(1, (airSum / Math.max(1, half - 32)) * 2.8);
-  const rawInst = Math.min(1, nSide * 0.68 + nSub * 0.34 + nAir * 0.24);
+  const rawInst = Math.min(1, nGuitar * 0.68 + nSub * 0.36 + nHihat * 0.24);
 
   state.weInstEnv = rawInst > state.weInstEnv
     ? state.weInstEnv * 0.50 + rawInst * 0.50
@@ -2414,6 +2874,48 @@ function handleWallpaperAudioArray(audioArray) {
     state.weKickEnv *= 0.72;
   }
 
+  const snareFlux = Math.max(0, nSnare - state.wePrevSnare);
+  state.wePrevSnare = state.wePrevSnare * 0.35 + nSnare * 0.65;
+  state.weSnareAvg = state.weSnareAvg * 0.92 + nSnare * 0.08;
+  if (
+    nowMs - state.weLastSnareMs >= 110 &&
+    nSnare > 0.14 &&
+    (nSnare > state.weSnareAvg * 1.42 || (snareFlux > 0.07 && nSnare > state.weSnareAvg * 1.18))
+  ) {
+    state.weSnareEnv = 1.0;
+    state.weLastSnareMs = nowMs;
+  } else {
+    state.weSnareEnv *= 0.72;
+  }
+
+  const hihatFlux = Math.max(0, nHihat - state.wePrevHihat);
+  state.wePrevHihat = state.wePrevHihat * 0.30 + nHihat * 0.70;
+  state.weHihatAvg = state.weHihatAvg * 0.91 + nHihat * 0.09;
+  if (
+    nowMs - state.weLastHihatMs >= 60 &&
+    nHihat > 0.09 &&
+    (nHihat > state.weHihatAvg * 1.38 || (hihatFlux > 0.05 && nHihat > state.weHihatAvg * 1.15))
+  ) {
+    state.weHihatEnv = 1.0;
+    state.weLastHihatMs = nowMs;
+  } else {
+    state.weHihatEnv *= 0.66;
+  }
+
+  const dropEnergy = nSub * 0.55 + nRms * 0.45;
+  state.weDropBaseline = state.weDropBaseline * 0.986 + dropEnergy * 0.014;
+  if (
+    nowMs - state.weLastDropMs >= 420 &&
+    nSub > 0.18 &&
+    dropEnergy > 0.28 &&
+    dropEnergy > state.weDropBaseline * 1.42
+  ) {
+    state.weDropEnv = 1.0;
+    state.weLastDropMs = nowMs;
+  } else {
+    state.weDropEnv *= 0.85;
+  }
+
   const al = state.audioLevels;
   al.bass = nBass;
   al.mid = nMid;
@@ -2422,6 +2924,11 @@ function handleWallpaperAudioArray(audioArray) {
   al.beat = state.weBeatEnv;
   al.kick = state.weKickEnv;
   al.instrumental = state.weInstEnv;
+  al.guitar = nGuitar;
+  al.snare = Math.max(state.weSnareEnv, nSnare * 0.35);
+  al.hihat = Math.min(1, state.weHihatEnv * 0.68 + nHihat * 0.55);
+  al.vocal = nVocal;
+  al.drop = state.weDropEnv;
 }
 
 function registerWallpaperEngineHooks() {
@@ -2460,6 +2967,9 @@ function registerWallpaperEngineHooks() {
       }
       if (props.audioreactivity && props.audioreactivity.value !== undefined) {
         state.settings.audioReactivity = Number(props.audioreactivity.value);
+      }
+      if (props.musicmode && props.musicmode.value !== undefined) {
+        state.settings.musicMode = String(props.musicmode.value);
       }
       if (props.softwordlimit && props.softwordlimit.value !== undefined) {
         state.settings.softWordLimit = Number(props.softwordlimit.value);
@@ -2509,6 +3019,12 @@ function registerWallpaperEngineHooks() {
       if (props.showequator && props.showequator.value !== undefined) {
         state.settings.showEquator = Boolean(props.showequator.value);
       }
+      if (props.showbloomgodrays && props.showbloomgodrays.value !== undefined) {
+        state.settings.showBloomGodrays = Boolean(props.showbloomgodrays.value);
+      }
+      if (props.bloomstrength && props.bloomstrength.value !== undefined) {
+        state.settings.bloomStrength = Number(props.bloomstrength.value);
+      }
       if (props.instrumentalmode && props.instrumentalmode.value !== undefined) {
         state.settings.instrumentalMode = Boolean(props.instrumentalmode.value);
       }
@@ -2523,6 +3039,36 @@ function registerWallpaperEngineHooks() {
       }
       if (props.fontpreset && props.fontpreset.value !== undefined) {
         state.settings.fontPreset = String(props.fontpreset.value);
+      }
+      if (props.fontweight && props.fontweight.value !== undefined) {
+        state.settings.fontWeight = Number(props.fontweight.value) || 600;
+      }
+      if (props.fontcase && props.fontcase.value !== undefined) {
+        state.settings.fontCase = String(props.fontcase.value);
+      }
+      if (props.fontletterspacing && props.fontletterspacing.value !== undefined) {
+        state.settings.fontLetterSpacing = Number(props.fontletterspacing.value) || 0;
+      }
+      if (props.fontstrokewidth && props.fontstrokewidth.value !== undefined) {
+        state.settings.fontStrokeWidth = Number(props.fontstrokewidth.value) || 0;
+      }
+      if (props.fontstrokecolor && props.fontstrokecolor.value !== undefined) {
+        state.settings.fontStrokeColor = weColorToHex(String(props.fontstrokecolor.value), '#000000');
+      }
+      if (props.fontglowstrength && props.fontglowstrength.value !== undefined) {
+        state.settings.fontGlowStrength = Number(props.fontglowstrength.value) || 0;
+      }
+      if (props.fontcustomcolors && props.fontcustomcolors.value !== undefined) {
+        state.settings.fontCustomColors = Boolean(props.fontcustomcolors.value);
+      }
+      if (props.fontcolor && props.fontcolor.value !== undefined) {
+        state.settings.fontColor = weColorToHex(String(props.fontcolor.value), '#f4f7ff');
+      }
+      if (props.fontpastcolor && props.fontpastcolor.value !== undefined) {
+        state.settings.fontPastColor = weColorToHex(String(props.fontpastcolor.value), '#cfe4ff');
+      }
+      if (props.fontglowcolor && props.fontglowcolor.value !== undefined) {
+        state.settings.fontGlowColor = weColorToHex(String(props.fontglowcolor.value), '#9cc8ff');
       }
       if (props.lyricpreferred && props.lyricpreferred.value !== undefined) {
         const nextPref = String(props.lyricpreferred.value);
@@ -2678,7 +3224,7 @@ async function init() {
     await listen('lyrics-update', (event) => applyLyricsUpdate(event.payload));
     await listen('audio-levels', (event) => {
       const p = event.payload;
-      if (p) {
+      if (p && !state.demoMode) {
         const al = state.audioLevels;
         al.bass = p.bass || 0;
         al.mid = p.mid || 0;
@@ -2687,6 +3233,11 @@ async function init() {
         al.beat = p.beat || 0;
         al.kick = p.kick || 0;
         al.instrumental = p.instrumental || 0;
+        al.guitar = p.guitar || 0;
+        al.snare = p.snare || 0;
+        al.hihat = p.hihat || 0;
+        al.vocal = p.vocal || 0;
+        al.drop = p.drop || 0;
       }
     });
     await listen('wallpaper-mode', (event) => {

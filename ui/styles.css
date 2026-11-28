@@ -17,6 +17,14 @@
   --word-idle: rgba(220, 234, 255, 0.28);
   --word-glow: rgba(195, 226, 255, 0.72);
   --word-past-glow: rgba(175, 210, 255, 0.30);
+  --lyric-weight: 600;
+  --lyric-spacing: 0px;
+  --lyric-transform: none;
+  --lyric-color: #f4f7ff;
+  --lyric-past-color: rgba(235, 242, 255, 0.88);
+  --lyric-stroke-color: rgba(0, 0, 0, 0.85);
+  --lyric-stroke-width: 0px;
+  --lyric-glow: rgba(195, 226, 255, 0.72);
   --danger-hover: rgba(255, 107, 107, 0.24);
 }
 
@@ -817,6 +825,45 @@ input[type="range"]:focus-visible {
   outline: none;
 }
 
+.color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.color-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-hex {
+  font-size: 11px;
+  font-family: ui-monospace, Consolas, monospace;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.color-input {
+  width: 34px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--hud-border);
+  background: var(--input-bg);
+  cursor: pointer;
+}
+
+.color-input:hover:not(:disabled) {
+  border-color: var(--hud-border-strong);
+}
+
+.color-input:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
 .file-btn {
   display: inline-flex;
   align-items: center;
@@ -996,30 +1043,33 @@ body.show-player-controls .bottom-line-wrap {
   justify-content: center;
   gap: 0.28em;
   font-size: 18px;
-  font-weight: 600;
+  font-weight: var(--lyric-weight);
   font-style: var(--font-style);
-  letter-spacing: 0.015em;
+  letter-spacing: calc(0.015em + var(--lyric-spacing));
+  text-transform: var(--lyric-transform);
   line-height: 1.35;
 }
 
 .am-word {
   display: inline-block;
   color: var(--word-idle);
+  -webkit-text-stroke: var(--lyric-stroke-width) var(--lyric-stroke-color);
+  paint-order: stroke fill;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, filter 0.22s ease;
 }
 
 .am-word.is-active {
   --fill: 0%;
-  background: linear-gradient(90deg, #ffffff var(--fill), var(--word-idle) calc(var(--fill) + 14%));
+  background: linear-gradient(90deg, var(--lyric-color) var(--fill), var(--word-idle) calc(var(--fill) + 14%));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   transform: translateY(-2px) scale(1.045);
-  filter: drop-shadow(0 0 10px var(--word-glow));
+  filter: drop-shadow(0 0 10px var(--lyric-glow));
 }
 
 .am-word.is-past {
-  color: rgba(255, 255, 255, 0.90);
+  color: var(--lyric-past-color);
   transform: translateY(0) scale(1);
   filter: drop-shadow(0 0 6px var(--word-past-glow));
 }
@@ -1029,6 +1079,8 @@ body.show-player-controls .bottom-line-wrap {
   font-size: 13px;
   font-weight: 400;
   font-style: var(--font-style);
+  letter-spacing: var(--lyric-spacing);
+  text-transform: var(--lyric-transform);
   color: var(--word-idle);
   white-space: nowrap;
   overflow: hidden;
