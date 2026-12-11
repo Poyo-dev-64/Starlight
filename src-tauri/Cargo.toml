@@ -1,6 +1,6 @@
 [package]
 name = "starlight"
-version = "1.0.0"
+version = "2.0.0"
 description = "Starlight — pitch-black constellation music visualizer with synced word-by-star lyrics"
 edition = "2021"
 
